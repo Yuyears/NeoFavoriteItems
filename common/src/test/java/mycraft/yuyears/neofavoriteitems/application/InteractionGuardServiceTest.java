@@ -58,11 +58,39 @@ class InteractionGuardServiceTest {
     }
 
     @Test
+    void incomingQuickMoveRespectsTargetLockAndBypass() {
+        FavoritesManager.getStateService().setSlotFavorite(LogicalSlotIndex.of(9), true);
+        var guard = InteractionGuardService.getInstance();
+
+        assertTrue(guard.evaluateIncomingItem(9, InteractionType.QUICK_MOVE, false, true).denied());
+        assertFalse(guard.evaluateIncomingItem(9, InteractionType.QUICK_MOVE, true, true).denied());
+        assertFalse(guard.evaluateIncomingItem(10, InteractionType.QUICK_MOVE, false, true).denied());
+    }
+
+    @Test
     void lockedSourceRejectsQuickMoveRemoval() {
         FavoritesManager.getStateService().setSlotFavorite(LogicalSlotIndex.of(9), true);
 
         assertTrue(InteractionGuardService.getInstance()
             .evaluate(9, InteractionType.QUICK_MOVE, false, true)
+            .denied());
+    }
+
+    @Test
+    void lockedHotbarSlotRejectsHeldItemUse() {
+        FavoritesManager.getStateService().setSlotFavorite(LogicalSlotIndex.of(5), true);
+
+        assertTrue(InteractionGuardService.getInstance()
+            .evaluate(5, InteractionType.USE_ITEM, false, true)
+            .denied());
+    }
+
+    @Test
+    void bypassAllowsHeldItemUseFromLockedHotbarSlot() {
+        FavoritesManager.getStateService().setSlotFavorite(LogicalSlotIndex.of(5), true);
+
+        assertFalse(InteractionGuardService.getInstance()
+            .evaluate(5, InteractionType.USE_ITEM, true, true)
             .denied());
     }
 

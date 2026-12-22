@@ -2,6 +2,7 @@ package mycraft.yuyears.neofavoriteitems.application;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -41,6 +42,14 @@ class InventorySortingCompatServiceTest {
     @Test
     void playerSortFavoriteSlotsReturnsEmptyArrayWhenNoLocksApply() {
         assertArrayEquals(new int[0], InventorySortingCompatService.favoriteSlotsForPlayerSort(null, 0, 36));
+    }
+
+    @Test
+    void mapsPlayerInventorySortSlotsToSorterHandlerIndices() {
+        assertEquals(0, InventorySortingCompatService.playerSortHandlerIndex(9));
+        assertEquals(26, InventorySortingCompatService.playerSortHandlerIndex(35));
+        assertEquals(-1, InventorySortingCompatService.playerSortHandlerIndex(8));
+        assertEquals(-1, InventorySortingCompatService.playerSortHandlerIndex(36));
     }
 
     @Test

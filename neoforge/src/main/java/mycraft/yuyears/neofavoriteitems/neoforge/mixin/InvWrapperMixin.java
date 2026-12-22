@@ -20,7 +20,7 @@ public abstract class InvWrapperMixin {
     private void neoFavoriteItems$guardLockedPlayerInventoryValidity(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         Container container = getInv();
         if (container instanceof Inventory inventory
-            && ServerFavoriteService.shouldPreventInventorySet(inventory, slot, stack)) {
+            && ServerFavoriteService.shouldPreventInventoryInsert(inventory, slot)) {
             cir.setReturnValue(false);
         }
     }
@@ -38,7 +38,7 @@ public abstract class InvWrapperMixin {
     private void neoFavoriteItems$guardPlayerInventoryInsert(int slot, ItemStack stack, boolean simulate, CallbackInfoReturnable<ItemStack> cir) {
         Container container = getInv();
         if (container instanceof Inventory inventory
-            && ServerFavoriteService.shouldPreventInventorySet(inventory, slot, stack)) {
+            && ServerFavoriteService.shouldPreventInventoryInsert(inventory, slot)) {
             cir.setReturnValue(stack);
         }
     }

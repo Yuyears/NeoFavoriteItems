@@ -604,15 +604,14 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
 
     private void resetActivePage() {
         if (configPage == ConfigPage.RENDERING) {
-            OverlayProfileConfig defaultProfile = switch (profileTab) {
-                case NORMAL -> OverlayProfileConfig.defaultLocked();
-                case CTRL -> OverlayProfileConfig.defaultBypass();
-                case ALT -> OverlayProfileConfig.defaultLockable();
-                case UNLOCKABLE -> OverlayProfileConfig.defaultUnlockable();
-            };
-            activeLayers().set(Math.clamp(layerIndex, 0, activeLayers().size() - 1), defaultProfile);
+            List<OverlayProfileConfig> layers = activeLayers();
+            layers.clear();
+            layers.add(defaultLayerFor(profileTab));
+            layerIndex = 0;
+            closeTransientPopups();
+            sectionExpansion.entrySet().removeIf(entry -> entry.getKey().startsWith("layer."));
+            rebuildRenderingPage();
             syncDraftLegacyProfiles();
-            syncControls();
         } else if (configPage == ConfigPage.CLIENT_LOGIC) {
             var defaults = new NeoFavoriteItemsConfig().feedback;
             showVisualFeedbackDraft = defaults.showVisualFeedback;
@@ -663,7 +662,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
         return NfiValueBinding.unchecked(
             () -> p.color,
             value -> p.color = value,
-            () -> new NeoFavoriteItemsConfig().overlay.locked.color,
+            () -> defaultLayerFor(profileTab).color,
             this::markDirty
         );
     }

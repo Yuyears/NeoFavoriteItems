@@ -43,6 +43,10 @@ public final class InventorySortingCompatService {
         return favoriteLocks == null ? new int[0] : favoriteLocks;
     }
 
+    public static int playerSortHandlerIndex(int inventoryIndex) {
+        return inventoryIndex >= 9 && inventoryIndex < 36 ? inventoryIndex - 9 : -1;
+    }
+
     public static boolean applyHotbarSwapFavoriteState(Inventory inventory, int slot1, int slot2) {
         if (inventory == null || inventory.player == null) {
             return false;

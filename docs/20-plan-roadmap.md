@@ -45,6 +45,12 @@ Build number and channel come from CI or explicit Gradle properties. Gradle must
 - [ ] 实测 Fabric、Forge 多人矩阵：仅客户端、仅服务端、双端安装。
 - [ ] Validate Mouse Tweaks drag-click lock toggling on all three loaders.
 - [ ] 实测三个加载器的 Mouse Tweaks 拖动点击锁定。
+- [ ] Implement and validate Mouse Tweaks' public custom-screen interface for Beyond Dimensions storage screens, without depending on Mouse Tweaks private state.
+- [ ] 为 Beyond Dimensions 存储界面实现并验证 Mouse Tweaks 公开自定义界面接口，不依赖 Mouse Tweaks 私有状态。
+- [ ] Confirm the Industrial Foregoing filter-coordinate defect against the reported screen, prepare an upstream issue, and leave its repository unchanged.
+- [ ] 对照实际界面确认 Industrial Foregoing 过滤坐标缺陷，准备上游 issue，并保持其仓库不变。
+- [ ] Reproduce and diagnose Farmer's Delight cutting-board tool duplication and inventory-slot replacement with locked and unlocked hotbar slots.
+- [ ] 分别使用锁定和未锁定快捷栏槽位，复现并诊断 Farmer's Delight 砧板工具重复和库存槽位顶替问题。
 - [ ] Validate creative mode, containers, hotbar swaps, dragging, and external transfers on each branch.
 - [ ] 在每个分支验证创造模式、容器、快捷栏交换、拖拽和外部转移。
 

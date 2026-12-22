@@ -10,6 +10,7 @@
     "PlayerDropEquipmentMixin",
     "PlayerMixin",
     "ServerPlayerMixin",
+    "CuttingBoardCompatMixin",
     "ServerGamePacketListenerImplMixin",
     "SlotMixin"
   ],

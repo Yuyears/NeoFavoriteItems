@@ -17,9 +17,12 @@
     "InventoryTweaksSortingCompatMixin",
     "QuarkHotbarChangeCompatMixin",
     "QuarkSortingHandlerCompatMixin",
-    "SophisticatedSorterCoreUtilsCompatMixin"
+    "SophisticatedSorterCoreUtilsCompatMixin",
+    "SophisticatedSorterServiceCompatMixin"
   ],
   "client": [
+    "BeyondDimensionsMouseTweaksCompatMixin",
+    "MouseTweaksScreenAccessor",
     "HotbarSwapperCompatMixin",
     "MouseTweaksMainCompatMixin",
     "QuarkEasyTransferringClientCompatMixin",
