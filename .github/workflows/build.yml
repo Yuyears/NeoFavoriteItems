@@ -2,14 +2,42 @@ name: Build
 
 on:
   push:
+    branches: [main, '*-release', '*-dev']
   pull_request:
+    branches: [main, '*-release', '*-dev']
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Build or publish mode
+        type: choice
+        options: [pre-release, release, dev-build]
+        default: pre-release
+        required: true
+      mod_version:
+        description: Mod version (existing or new)
+        type: string
+        default: '0.0.2'
+        required: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
-  test-and-compile:
+  build:
     runs-on: windows-latest
+    outputs:
+      publish: ${{ steps.metadata.outputs.publish }}
+      pre_release: ${{ steps.metadata.outputs.pre_release }}
+      mod_version: ${{ steps.metadata.outputs.mod_version }}
+      minecraft_version: ${{ steps.metadata.outputs.minecraft_version }}
+      build_number: ${{ steps.metadata.outputs.build_number }}
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -17,23 +45,161 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - name: Test, compile, and process resources
+      - name: Select build mode and number
+        id: metadata
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_ACTION: ${{ inputs.action }}
+          INPUT_VERSION: ${{ inputs.mod_version }}
         run: |
-          for ($attempt = 1; $attempt -le 3; $attempt++) {
-            .\gradle.bat --configure-on-demand --no-daemon --no-build-cache `
-              -Pbuild_number=build${{ github.run_number }} `
-              -Prelease_channel=dev `
-              :common:test :fabric:compileJava :forge:compileJava :neoforge:compileJava `
-              :fabric:processResources :forge:processResources :neoforge:processResources
-
-            if ($LASTEXITCODE -eq 0) {
-              exit 0
+          $isReleaseBranch = $env:REF_NAME -match '-release$'
+          $isDevBranch = $env:REF_NAME -match '-dev$'
+          $mode = 'verify'
+          $channel = 'dev'
+          $publish = 'false'
+          $preRelease = 'false'
+          $version = (Get-Content gradle.properties | Where-Object { $_ -match '^mod_version=' }) -replace '^mod_version=', ''
+          if ($env:EVENT_NAME -eq 'workflow_dispatch') {
+            $version = $env:INPUT_VERSION
+            switch ($env:INPUT_ACTION) {
+              'dev-build' {
+                if (-not $isDevBranch) { throw 'dev-build requires a *-dev branch' }
+                $mode = 'dev-build'
+                $channel = 'dev'
+              }
+              'pre-release' {
+                if (-not $isReleaseBranch) { throw 'pre-release requires a *-release branch' }
+                $mode = 'publish'
+                $channel = 'release'
+                $publish = 'true'
+                $preRelease = 'true'
+              }
+              'release' {
+                if (-not $isReleaseBranch) { throw 'release requires a *-release branch' }
+                $mode = 'publish'
+                $channel = 'release'
+                $publish = 'true'
+              }
+              default { throw "Unsupported action: $($env:INPUT_ACTION)" }
             }
-
-            if ($attempt -lt 3) {
-              Start-Sleep -Seconds (30 * $attempt)
-            }
+          } elseif ($isReleaseBranch -and $env:EVENT_NAME -eq 'push') {
+            $mode = 'publish'
+            $channel = 'release'
+            $publish = 'true'
+            $preRelease = 'true'
           }
-
+          $minecraftVersion = (Get-Content gradle.properties | Where-Object { $_ -match '^minecraft_version=' }) -replace '^minecraft_version=', ''
+          $pattern = "^neo_favorite_items-$([regex]::Escape($minecraftVersion))-(fabric|forge|neoforge)-(dev|release)-$([regex]::Escape($version))-build([0-9]+)\.jar$"
+          $maxBuild = 0
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          for ($page = 1; ; $page++) {
+            $releases = @(Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$env:GH_REPO/releases?per_page=100&page=$page")
+            foreach ($releaseItem in $releases) {
+              foreach ($asset in $releaseItem.assets) {
+                if ($asset.name -match $pattern) { $maxBuild = [Math]::Max($maxBuild, [int]$Matches[3]) }
+              }
+            }
+            if ($releases.Count -lt 100) { break }
+          }
+          for ($page = 1; ; $page++) {
+            $artifactPage = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$env:GH_REPO/actions/artifacts?per_page=100&page=$page"
+            foreach ($artifact in $artifactPage.artifacts) {
+              if ($artifact.name -match "^dev-$([regex]::Escape($minecraftVersion))-$([regex]::Escape($version))-build([0-9]+)$") {
+                $maxBuild = [Math]::Max($maxBuild, [int]$Matches[1])
+              }
+            }
+            if ($artifactPage.artifacts.Count -lt 100) { break }
+          }
+          "mode=$mode" >> $env:GITHUB_OUTPUT
+          "channel=$channel" >> $env:GITHUB_OUTPUT
+          "publish=$publish" >> $env:GITHUB_OUTPUT
+          "pre_release=$preRelease" >> $env:GITHUB_OUTPUT
+          "mod_version=$version" >> $env:GITHUB_OUTPUT
+          "build_number=build$($maxBuild + 1)" >> $env:GITHUB_OUTPUT
+          "minecraft_version=$minecraftVersion" >> $env:GITHUB_OUTPUT
+      - name: Test and compile
+        shell: pwsh
+        env:
+          MODE: ${{ steps.metadata.outputs.mode }}
+          CHANNEL: ${{ steps.metadata.outputs.channel }}
+          MOD_VERSION: ${{ steps.metadata.outputs.mod_version }}
+          BUILD_NUMBER: ${{ steps.metadata.outputs.build_number }}
+        run: |
+          $tasks = @(':common:test', ':fabric:compileJava', ':forge:compileJava', ':neoforge:compileJava',
+            ':fabric:processResources', ':forge:processResources', ':neoforge:processResources')
+          if ($env:MODE -in @('publish', 'dev-build')) { $tasks = @('build') }
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            $gradleArgs = @('--configure-on-demand', '--no-daemon', '--no-build-cache',
+              "-Pbuild_number=$env:BUILD_NUMBER", "-Prelease_channel=$env:CHANNEL", "-Pmod_version=$env:MOD_VERSION")
+            & .\gradle.bat @gradleArgs $tasks
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            if ($attempt -lt 3) { Start-Sleep -Seconds (30 * $attempt) }
+          }
           exit 1
+      - name: Upload dev build
+        if: steps.metadata.outputs.mode == 'dev-build'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-${{ steps.metadata.outputs.minecraft_version }}-${{ steps.metadata.outputs.mod_version }}-${{ steps.metadata.outputs.build_number }}
+          path: build/result/*.jar
+          if-no-files-found: error
+          retention-days: 90
+      - name: Upload release packages
+        if: steps.metadata.outputs.publish == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ steps.metadata.outputs.minecraft_version }}-${{ steps.metadata.outputs.mod_version }}-${{ steps.metadata.outputs.build_number }}
+          path: build/result/*.jar
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: >-
+      (github.event_name == 'push' && endsWith(github.ref_name, '-release')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.action != 'dev-build' && endsWith(github.ref_name, '-release'))
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.build.outputs.minecraft_version }}-${{ needs.build.outputs.mod_version }}-${{ needs.build.outputs.build_number }}
+          path: build/result
+      - name: Create or update GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MOD_VERSION: ${{ needs.build.outputs.mod_version }}
+          MINECRAFT_VERSION: ${{ needs.build.outputs.minecraft_version }}
+          PRE_RELEASE: ${{ needs.build.outputs.pre_release }}
+        run: |
+          $tag = "v$env:MINECRAFT_VERSION-$env:MOD_VERSION"
+          $title = "NeoFavoriteItems $env:MINECRAFT_VERSION $env:MOD_VERSION"
+          $existingRelease = gh release view $tag --repo $env:GH_REPO 2>$null
+          $releaseExists = $LASTEXITCODE -eq 0
+          $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          gh api "repos/$env:GH_REPO/releases/generate-notes" -f tag_name=$tag -f target_commitish=$env:GITHUB_SHA --jq .body | Set-Content -Path $notesFile -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($releaseExists) {
+            if ($env:PRE_RELEASE -eq 'true') {
+              gh release edit $tag --repo $env:GH_REPO --title $title --notes-file $notesFile --prerelease
+            } else {
+              gh release edit $tag --repo $env:GH_REPO --title $title --notes-file $notesFile --latest
+            }
+          } elseif ($env:PRE_RELEASE -eq 'true') {
+            gh release create $tag --repo $env:GH_REPO --title $title --notes-file $notesFile --prerelease
+          } else {
+            gh release create $tag --repo $env:GH_REPO --title $title --notes-file $notesFile
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem build/result/*.jar | ForEach-Object {
+            gh release upload $tag $_.FullName --repo $env:GH_REPO --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

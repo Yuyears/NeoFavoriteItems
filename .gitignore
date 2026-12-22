@@ -43,10 +43,9 @@ logs/
 *.iws
 
 docs/
-!docs/
 docs/*
-!docs/work-items/
-!docs/work-items/*.md
+!docs/
+!docs/*.md
 .claude/
 .tmp/
 .gradle-test-tmp/
