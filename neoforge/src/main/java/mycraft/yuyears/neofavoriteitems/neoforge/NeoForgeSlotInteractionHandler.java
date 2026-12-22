@@ -33,7 +33,7 @@ public final class NeoForgeSlotInteractionHandler {
             return true;
         }
         boolean isFavorite = FavoritesManager.getInstance().isSlotFavorite(logicalSlot.get());
-        if (!FavoriteLockRules.canToggleFavorite(isFavorite, hasItem, ConfigManager.getInstance().getConfig())) {
+        if (!FavoriteLockRules.canToggleOnClient(isFavorite, hasItem, ConfigManager.getInstance().getConfig())) {
             DebugLogger.debug(
                 "NeoForge slot toggle ignored: inventoryIndex={} emptySlot={} reason=empty_slot_disabled",
                 inventoryIndex,

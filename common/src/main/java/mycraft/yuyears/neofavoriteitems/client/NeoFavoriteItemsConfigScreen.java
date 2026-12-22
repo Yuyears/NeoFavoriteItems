@@ -419,14 +419,19 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
         addServerToggle("allow_bypass", () -> serverRulesDraft.allowBypassWithKey, value -> serverRulesDraft.allowBypassWithKey = value);
         var moveBehavior = new NfiCycleButton<>(0, 0, 1, 20,
             NfiValueBinding.unchecked(() -> serverRulesDraft.moveBehavior, value -> serverRulesDraft.moveBehavior = value,
-                () -> NeoFavoriteItemsConfig.SlotMoveBehavior.STAY_AT_POSITION, this::markDirty),
+                () -> NeoFavoriteItemsConfig.SlotMoveBehavior.STAY_AT_POSITION, () -> { markDirty(); updateServerDependencies(); }),
             MOVE_BEHAVIORS, value -> Component.translatable("screen.neo_favorite_items.server.move_behavior." + value.name().toLowerCase(java.util.Locale.ROOT)));
         addServerRow("move_behavior", moveBehavior.widget());
+        NfiToggle split = serverToggle(() -> serverRulesDraft.lockSplitStacks,
+            value -> serverRulesDraft.lockSplitStacks = value, () -> {});
+        addServerRow("lock_split", split.widget());
         addServerToggle("preserve_on_death", () -> serverRulesDraft.preserveLockedSlotContents,
             value -> serverRulesDraft.preserveLockedSlotContents = value);
         addServerToggle("debug", () -> serverRulesDraft.debugEnabled, value -> serverRulesDraft.debugEnabled = value);
         serverRuleControls.add(lockEmpty.widget());
         serverRuleControls.add(allowIntoEmpty.widget());
+        serverRuleControls.add(autoUnlock.widget());
+        serverRuleControls.add(split.widget());
         updateServerDependencies();
     }
 
@@ -500,8 +505,11 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
     }
 
     private void updateServerDependencies() {
-        if (serverRuleControls.size() < 2 || serverRulesDraft == null) return;
-        boolean emptyLocksAllowed = !serverRulesDraft.autoUnlockEmptySlots;
+        if (serverRuleControls.size() < 4 || serverRulesDraft == null) return;
+        boolean follow = serverRulesDraft.moveBehavior == NeoFavoriteItemsConfig.SlotMoveBehavior.FOLLOW_ITEM;
+        serverRuleControls.get(2).active = !follow;
+        serverRuleControls.get(3).active = follow;
+        boolean emptyLocksAllowed = !follow && !serverRulesDraft.autoUnlockEmptySlots;
         serverRuleControls.get(0).active = emptyLocksAllowed;
         serverRuleControls.get(1).active = emptyLocksAllowed && serverRulesDraft.lockEmptySlots;
     }
@@ -1291,6 +1299,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
     private enum PreviewMode { NORMAL, CTRL, ALT, UNLOCKABLE }
 
     private static final class ServerRulesDraft {
+        boolean lockSplitStacks;
         boolean autoUnlockEmptySlots;
         boolean lockEmptySlots;
         boolean allowItemsIntoLockedEmptySlots;
@@ -1318,6 +1327,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
             draft.preventSwap = source.preventSwap();
             draft.allowBypassWithKey = source.allowBypassWithKey();
             draft.moveBehavior = source.moveBehavior();
+            draft.lockSplitStacks = source.lockSplitStacks();
             draft.preserveLockedSlotContents = source.preserveLockedSlotContents();
             draft.debugEnabled = source.debugEnabled();
             return draft;
@@ -1328,7 +1338,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
                 autoUnlockEmptySlots, lockEmptySlots, allowItemsIntoLockedEmptySlots,
                 preventClick, preventDrop, preventQuickMove, preventShiftClick,
                 preventDrag, preventSwap, allowBypassWithKey, moveBehavior,
-                preserveLockedSlotContents, debugEnabled
+                preserveLockedSlotContents, debugEnabled, lockSplitStacks
             );
         }
     }

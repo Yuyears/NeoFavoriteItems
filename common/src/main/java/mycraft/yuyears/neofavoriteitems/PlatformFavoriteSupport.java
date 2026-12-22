@@ -145,6 +145,7 @@ public final class PlatformFavoriteSupport {
 
         if (player instanceof ServerPlayer serverPlayer) {
             ServerFavoriteService.resetRevision(serverPlayer);
+            ServerFavoriteService.validateFollowLocks(serverPlayer);
             DebugLogger.debug(
                 "Platform player login full sync: name={} uuid={} slots={}",
                 player.getName().getString(),
@@ -198,6 +199,7 @@ public final class PlatformFavoriteSupport {
 
         if (newPlayer instanceof ServerPlayer serverPlayer) {
             ServerFavoriteService.resetRevision(serverPlayer);
+            ServerFavoriteService.validateFollowLocks(serverPlayer);
             if (fullSyncSender != null) {
                 fullSyncSender.accept(serverPlayer);
             }

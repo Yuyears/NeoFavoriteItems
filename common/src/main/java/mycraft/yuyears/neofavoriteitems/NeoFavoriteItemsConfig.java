@@ -28,6 +28,7 @@ public class NeoFavoriteItemsConfig {
     }
 
     public static class SlotBehavior {
+        public boolean lockSplitStacks;
         public SlotMoveBehavior moveBehavior = SlotMoveBehavior.STAY_AT_POSITION;
     }
 
