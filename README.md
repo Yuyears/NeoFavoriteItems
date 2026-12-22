@@ -187,14 +187,35 @@ Build outputs:
 
 构建产物：
 
-- `fabric/build/libs/neo_favorite_items-1.21.1-fabric-release-0.0.2-build1.jar`
-- `forge/build/libs/neo_favorite_items-1.21.1-forge-release-0.0.2-build1.jar`
-- `neoforge/build/libs/neo_favorite_items-1.21.1-neoforge-release-0.0.2-build1.jar`
-- `build/result/neo_favorite_items-<minecraft>-<loader>-<channel>-<modVersion>-<build>.jar`
+- `build/result/neo_favorite_items-<minecraft>-<loader>-<version>.jar`
+- `neoforge/build/libs/neo_favorite_items-1.21.1-neoforge-0.0.3-beta.1.jar`
 
-`build_number` and `release_channel` are read-only defaults from `gradle.properties` and may be overridden explicitly, for example `-Pbuild_number=build5 -Prelease_channel=dev`. CI supplies its own build number. Gradle never rewrites `gradle.properties`.
+Override the local version with `.\gradle.bat "-Pmod_version=0.0.3-beta.1" build`. The same version goes into the file name and mod metadata. Gradle leaves `gradle.properties` unchanged.
 
-`build_number` 和 `release_channel` 从 `gradle.properties` 读取默认值，也可显式覆盖，例如 `-Pbuild_number=build5 -Prelease_channel=dev`。CI 提供自己的构建号。Gradle 不会回写 `gradle.properties`。
+本地可运行 `.\gradle.bat "-Pmod_version=0.0.3-beta.1" build` 指定版本。文件名与模组元数据使用相同版本，Gradle 不回写配置。
+
+### CI and manual releases / 构建与手动发布
+
+CI tests and packages every branch push and pull request. Development builds use the next patch plus `-dev.<run_number>` and expire after 14 days. Only the manual Release workflow can publish. Install the workflow on the default branch and the target release branch.
+
+每次分支推送或 PR 都会测试并打包。开发包使用下一补丁版本加 `-dev.<run_number>`，保留 14 天。首次启用时，将工作流合入默认分支和目标发布分支。旧分支上的自动发布工作流也需同步替换。
+
+1. Open **Actions → Release → Run workflow**. Choose the matching `*-release` branch. Select patch, minor, major or custom (X.Y.Z), then release, beta or alpha. Leave dry run enabled to inspect the JARs and changelog.
+2. Select destinations and run again with dry run disabled. Every publication reserves a tag such as `v1.21.1-0.0.3-beta.1`. Stable versions advance independently for each Minecraft version. The first build without a stable tag uses `mod_version` as its baseline.
+3. If a publication fails, use **Re-run failed jobs**. To add a missing destination at the same commit, supply the exact version in retry and select only unpublished destinations. Existing GitHub releases are never overwritten.
+
+1. 在 Actions 的 Release 页面选择对应的 `*-release` 分支。选择版本推进方式和渠道。自定义基础版本填写 X.Y.Z。默认预演，可检查三个 JAR 和更新日志。
+2. 确认后勾选平台，关闭预演再运行。每次发布都创建 Git 标签，即使只发布到第三方平台。按 Minecraft 版本分别取最新正式标签，缺少正式标签时以 `mod_version` 为基准。同一基础版本的 alpha 和 beta 独立编号。
+3. 部分上传失败时优先重跑失败的任务。补发到遗漏的平台时使用相同提交和渠道，在 retry 中填写完整版本号，例如 `0.0.3-beta.1`，只选尚未发布的平台。
+
+Configure **Settings → Secrets and variables → Actions** once per repository. Use an account with upload permission on the existing project. GitHub Releases use the built-in token.
+
+在仓库 Settings 的 Secrets and variables 下选择 Actions。使用对现有项目有上传权限的创作者账号生成令牌。GitHub Release 使用内置令牌。第三方平台默认关闭。
+
+| Platform / 平台 | Repository secret / 密钥 | Repository variable / 项目 ID |
+|---|---|---|
+| [Modrinth](https://modrinth.com/settings/pats) | `MODRINTH_TOKEN` | `MODRINTH_PROJECT_ID` |
+| [CurseForge](https://support.curseforge.com/support/solutions/articles/9000197321) | `CURSEFORGE_TOKEN` | `CURSEFORGE_PROJECT_ID` |
 
 The result-copy task uses lazy task-path dependencies so focused commands such as `.\gradle.bat :common:test` work with Gradle configuration-on-demand.
 

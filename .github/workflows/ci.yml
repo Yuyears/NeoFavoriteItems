@@ -1,0 +1,76 @@
+name: CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+    inputs:
+      bump:
+        type: string
+      channel:
+        type: string
+      custom:
+        type: string
+      retry:
+        type: string
+    outputs:
+      version:
+        value: ${{ jobs.build.outputs.version }}
+      tag:
+        value: ${{ jobs.build.outputs.tag }}
+      mc:
+        value: ${{ jobs.build.outputs.mc }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      mc: ${{ steps.meta.outputs.mc }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: meta
+        name: Select version and preview changes
+        env:
+          BUMP: ${{ inputs.bump }}
+          CHANNEL: ${{ inputs.channel }}
+          CUSTOM: ${{ inputs.custom }}
+          RETRY: ${{ inputs.retry }}
+          PYTHONUTF8: '1'
+        run: |
+          python -B .github/test_version.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python .github/version.py
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+      - name: Test and build all loaders
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            gradle --no-daemon --no-build-cache "-Pmod_version=$env:VERSION" :common:test build
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($attempt -eq 3) { exit $LASTEXITCODE }
+            Start-Sleep -Seconds (30 * $attempt)
+          }
+          if ((Get-ChildItem build/result/*.jar).Count -ne 3) { throw 'Expected three loader jars' }
+          if (Test-Path build/notes.md) { Copy-Item build/notes.md build/result/ }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ steps.meta.outputs.tag }}
+          path: build/result/
+          if-no-files-found: error
+          retention-days: 14
+

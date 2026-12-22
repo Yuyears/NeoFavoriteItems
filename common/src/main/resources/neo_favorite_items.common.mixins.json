@@ -6,6 +6,7 @@
   "mixins": [
     "AbstractContainerMenuMixin",
     "InventoryMixin",
+    "ItemStackMixin",
     "LivingEntityMixin",
     "PlayerDropEquipmentMixin",
     "PlayerMixin",
@@ -14,7 +15,7 @@
     "ServerGamePacketListenerImplMixin",
     "SlotMixin"
   ],
-  "client": [],
+  "client": ["CarriedOverlayMixin"],
   "server": [],
   "injectors": {
     "defaultRequire": 1

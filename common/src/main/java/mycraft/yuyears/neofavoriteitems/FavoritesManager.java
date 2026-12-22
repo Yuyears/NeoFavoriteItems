@@ -131,6 +131,10 @@ public class FavoritesManager implements FavoriteStateService, FavoriteSlotCodec
         favoriteSlots.addAll(slots);
     }
 
+    public boolean clearEmptyLocks(net.minecraft.world.entity.player.Inventory inventory) {
+        return activeSlots().removeIf(slot -> inventory.getItem(slot.value()).isEmpty());
+    }
+
     public void handleSlotSwap(int slot1, int slot2) {
         NeoFavoriteItemsConfig config = ConfigManager.getInstance().getConfig();
         if (config.slotBehavior.moveBehavior == NeoFavoriteItemsConfig.SlotMoveBehavior.FOLLOW_ITEM) {

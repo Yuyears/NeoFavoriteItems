@@ -96,6 +96,7 @@ public class ConfigManager {
         # This controls favorite-state movement only; death preservation is configured in [deathBehavior]
         # 该项只控制收藏状态如何移动；死亡保留由 [deathBehavior] 配置
         moveBehavior = "%s"
+        lockSplitStacks = %s
 
         [deathBehavior]
         # Whether locked slot contents survive death even when keepInventory is false
@@ -566,7 +567,9 @@ public class ConfigManager {
     }
 
     private void setSlotBehaviorValue(String key, String value) {
-        if ("moveBehavior".equals(key)) {
+        if ("lockSplitStacks".equals(key)) {
+            config.slotBehavior.lockSplitStacks = parseBoolean(value);
+        } else if ("moveBehavior".equals(key)) {
             String cleanValue = value.replace("\"", "");
             try {
                 config.slotBehavior.moveBehavior = NeoFavoriteItemsConfig.SlotMoveBehavior.valueOf(cleanValue);
@@ -1119,6 +1122,7 @@ public class ConfigManager {
             || !content.contains("preventSwap")
             || !content.contains("allowBypassWithKey")
             || !content.contains("moveBehavior")
+            || !content.contains("lockSplitStacks")
             || !content.contains("[deathBehavior]")
             || !content.contains("preserveLockedSlotContents")
             || !content.contains("[debug]")
@@ -1182,7 +1186,7 @@ public class ConfigManager {
                      "preventDrag", "preventSwap", "allowBypassWithKey" -> true;
                 default -> false;
             };
-            case "slotBehavior" -> "moveBehavior".equals(key);
+            case "slotBehavior" -> "moveBehavior".equals(key) || "lockSplitStacks".equals(key);
             case "deathBehavior" -> "preserveLockedSlotContents".equals(key);
             case "overlay" -> switch (key) {
                 case "lockedStyle", "holdingKeyLockedStyle", "highlightStyle",
@@ -1231,6 +1235,7 @@ public class ConfigManager {
             config.lockBehavior.preventSwap,
             config.lockBehavior.allowBypassWithKey,
             config.slotBehavior.moveBehavior.name(),
+            config.slotBehavior.lockSplitStacks,
             config.deathBehavior.preserveLockedSlotContents,
             config.debug.enabled
         );

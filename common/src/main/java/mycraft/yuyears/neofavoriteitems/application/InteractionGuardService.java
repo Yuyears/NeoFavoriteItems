@@ -60,7 +60,7 @@ public class InteractionGuardService {
 
         NeoFavoriteItemsConfig config = configManager.getConfig();
         if (!hasItem) {
-            if (!config.general.lockEmptySlots || config.general.autoUnlockEmptySlots) {
+            if (!FavoriteLockRules.canKeepEmptySlotLocked(config)) {
                 favoritesManager.setSlotFavorite(slot, false);
                 DebugLogger.debug("Interaction allowed: slot={} type={} reason=auto_unlock_empty_slot", slot.value(), interactionType);
                 return InteractionDecision.allow();
