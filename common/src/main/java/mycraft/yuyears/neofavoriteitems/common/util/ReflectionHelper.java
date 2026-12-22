@@ -75,6 +75,20 @@ public final class ReflectionHelper {
         }
     }
 
+    public static Method findMethodInHierarchy(Class<?> clazz, String methodName, Class<?>... parameterTypes) {
+        Class<?> currentClass = clazz;
+        while (currentClass != null) {
+            try {
+                Method method = currentClass.getDeclaredMethod(methodName, parameterTypes);
+                method.setAccessible(true);
+                return method;
+            } catch (NoSuchMethodException | NoClassDefFoundError e) {
+                currentClass = currentClass.getSuperclass();
+            }
+        }
+        return null;
+    }
+
     public static void invalidateFieldCache(Class<?> clazz, String fieldName) {
         FIELD_CACHE.remove(fieldCacheKey(clazz, fieldName));
     }
@@ -161,7 +175,7 @@ public final class ReflectionHelper {
             Method method = clazz.getMethod(methodName);
             method.setAccessible(true);
             return method;
-        } catch (NoSuchMethodException e) {
+        } catch (NoSuchMethodException | NoClassDefFoundError e) {
             return null;
         }
     }

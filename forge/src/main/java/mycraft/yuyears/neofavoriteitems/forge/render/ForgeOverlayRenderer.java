@@ -257,7 +257,7 @@ public class ForgeOverlayRenderer extends OverlayRenderer {
 
     private Slot invokeScreenFindSlot(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
         try {
-            Method method = findMethod(screen.getClass(), "findSlot", double.class, double.class);
+            Method method = ReflectionHelper.findMethodInHierarchy(screen.getClass(), "findSlot", double.class, double.class);
             if (method == null) {
                 return null;
             }
@@ -267,20 +267,6 @@ public class ForgeOverlayRenderer extends OverlayRenderer {
             DebugLogger.debug("Forge screen slot lookup failed: screen={} error={}", screen.getClass().getName(), e.toString());
             return null;
         }
-    }
-
-    private Method findMethod(Class<?> type, String name, Class<?>... parameterTypes) {
-        Class<?> current = type;
-        while (current != null) {
-            try {
-                Method method = current.getDeclaredMethod(name, parameterTypes);
-                method.setAccessible(true);
-                return method;
-            } catch (NoSuchMethodException ignored) {
-                current = current.getSuperclass();
-            }
-        }
-        return null;
     }
 
     private boolean isPlayerInventorySlot(Slot slot) {

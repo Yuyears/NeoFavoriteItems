@@ -290,6 +290,10 @@ Date: 2026-08-16
 - Wrench Finder 临时兼容层已在上游修复锁定来源复制问题后移除；项目不再保留 Wrench Finder 运行时兼容验证项。
 - NeoForge in-game validation of Sophisticated Backpacks Alt-left-click slot locking after the `QUICK_MOVE` click-path fix.
 - NeoForge 仍需实机验证 Sophisticated Backpacks 在修复 `QUICK_MOVE` 点击路径后的 Alt+左键槽位锁定行为。
+- In-game validation of Pipez `FilterScreen` clicks and favorite-slot protection with Mekanism absent and present.
+- 仍需实机验证未安装与安装 Mekanism 时 Pipez `FilterScreen` 点击和收藏槽位保护。
+- In-game validation of custom `findSlot` behavior on Quark/ModernUI-style inventory screens and the Sophisticated scroll panel remains pending.
+- Quark/ModernUI 类背包界面的自定义 `findSlot` 和 Sophisticated 滚动面板仍需实机验证。
 - In-game validation of occupied merge protection: shift-click and ground-item pickup must skip locked matching stacks and continue merging into unlocked matching stacks.
 - 实机验证非空合并保护：Shift 点击和地面拾取必须跳过锁定同类堆叠，并继续合并到未锁同类堆叠。
 - NeoForge in-game validation of Su's Instant Swap compatibility passed for survival and creative swap paths.

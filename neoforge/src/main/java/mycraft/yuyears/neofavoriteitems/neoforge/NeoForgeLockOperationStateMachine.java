@@ -1,6 +1,7 @@
 package mycraft.yuyears.neofavoriteitems.neoforge;
 
 import mycraft.yuyears.neofavoriteitems.DebugLogger;
+import mycraft.yuyears.neofavoriteitems.common.util.ReflectionHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
@@ -189,20 +190,12 @@ public final class NeoForgeLockOperationStateMachine {
         return findPlayerSlotByCoordinates(screen, mouseX, mouseY);
     }
 
-    private Slot findPlayerSlotByCoordinates(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
-        for (Slot slot : candidateSlots(screen)) {
-            if (NeoForgeSlotResolver.isPlayerInventorySlot(slot)
-                && slot.isActive()
-                && isPointInSlot(screen, slot, mouseX, mouseY)) {
-                return slot;
-            }
-        }
-        return null;
-    }
-
     private Slot invokeScreenFindSlot(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
         try {
-            Method method = findMethod(screen.getClass(), "findSlot", double.class, double.class);
+            Method method = ReflectionHelper.findMethodInHierarchy(screen.getClass(), "slotAt", double.class, double.class);
+            if (method == null) {
+                method = ReflectionHelper.findMethodInHierarchy(screen.getClass(), "findSlot", double.class, double.class);
+            }
             if (method == null) {
                 return null;
             }
@@ -214,17 +207,18 @@ public final class NeoForgeLockOperationStateMachine {
         }
     }
 
-    private Slot findSophisticatedPlayerSlotByCoordinates(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
-        Slot screenSlot = invokeScreenFindSlot(screen, mouseX, mouseY);
-        if (screenSlot != null && NeoForgeSlotResolver.isPlayerInventorySlot(screenSlot)) {
-            DebugLogger.debug(
-                "NeoForge lock state machine sophisticated screen lookup hit: slotId={} inventoryIndex={}",
-                screenSlot.index,
-                NeoForgeSlotResolver.getPlayerInventoryIndex(screenSlot)
-            );
-            return screenSlot;
+    private Slot findPlayerSlotByCoordinates(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
+        for (Slot slot : candidateSlots(screen)) {
+            if (NeoForgeSlotResolver.isPlayerInventorySlot(slot)
+                && slot.isActive()
+                && isPointInSlot(screen, slot, mouseX, mouseY)) {
+                return slot;
+            }
         }
+        return null;
+    }
 
+    private Slot findSophisticatedPlayerSlotByCoordinates(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
         Integer inventorySlotCount = invokeIntMethod(screen.getMenu(), "getInventorySlotsSize");
         if (inventorySlotCount == null || inventorySlotCount < SOPHISTICATED_PLAYER_SLOT_COUNT) {
             DebugLogger.debug(
@@ -289,20 +283,6 @@ public final class NeoForgeLockOperationStateMachine {
             DebugLogger.debug("NeoForge lock state machine method lookup failed: method={} error={}", name, e.toString());
             return null;
         }
-    }
-
-    private Method findMethod(Class<?> type, String name, Class<?>... parameterTypes) {
-        Class<?> current = type;
-        while (current != null) {
-            try {
-                Method method = current.getDeclaredMethod(name, parameterTypes);
-                method.setAccessible(true);
-                return method;
-            } catch (NoSuchMethodException ignored) {
-                current = current.getSuperclass();
-            }
-        }
-        return null;
     }
 
     private boolean isSophisticatedStorageScreen(AbstractContainerScreen<?> screen) {

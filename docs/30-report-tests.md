@@ -41,7 +41,8 @@ Date: 2026-08-16
   - `InteractionGuardServiceTest`
   - `ConfigManagerTest`
   - `DataPersistenceManagerTest`
-  - `ReflectionHelperTest`
+  - `ReflectionHelperTest` covers screen method lookup when another method signature references an absent optional dependency.
+  - `ReflectionHelperTest` 覆盖其他方法签名引用缺失可选依赖时的界面方法查找行为。
   - `PlatformFavoriteSupportTest`
   - `ServerFavoriteServiceTest`
   - `InventorySortingCompatServiceTest`
@@ -199,6 +200,10 @@ Date: 2026-08-16
 
 - Latest local verification:
 - 最新本地验证：
+  - `:common:test --tests mycraft.yuyears.neofavoriteitems.common.util.ReflectionHelperTest :fabric:compileJava :forge:compileJava :neoforge:compileJava :fabric:processResources :forge:processResources :neoforge:processResources`: passed; all four reflection tests pass, and loader compile/resource tasks complete.
+  - `:common:test --tests mycraft.yuyears.neofavoriteitems.common.util.ReflectionHelperTest :fabric:compileJava :forge:compileJava :neoforge:compileJava :fabric:processResources :forge:processResources :neoforge:processResources`：通过，四项反射测试全部通过，三端编译和资源处理完成。
+  - The full run reached 165 common tests; one unrelated `DataPersistenceManagerTest` cleanup failed because its `Files.list(...)` stream remains open on Windows.
+  - 全量运行完成 165 项 common 测试；一项无关的 `DataPersistenceManagerTest` 清理失败，原因是 `Files.list(...)` 流未关闭，Windows 无法删除临时目录。
   - `.\gradle.bat --configure-on-demand --no-daemon --no-build-cache -Pskip_build_number_increment=true :common:test --rerun-tasks :fabric:compileJava :forge:compileJava :neoforge:compileJava`: passed with 93 common tests; all three loader integrations compile.
   - `.\gradle.bat --configure-on-demand --no-daemon --no-build-cache -Pskip_build_number_increment=true :common:test --rerun-tasks :fabric:compileJava :forge:compileJava :neoforge:compileJava`：93 项 common 测试通过；三端接入均编译通过。
   - `.\gradle.bat --configure-on-demand --no-daemon --no-build-cache -Pskip_build_number_increment=true :common:test --tests mycraft.yuyears.neofavoriteitems.application.InstantSwapCompatServiceTest --rerun-tasks :neoforge:compileJava`: passed after adding Su's Instant Swap policy, optional client mixin, and validated server payload.
@@ -381,6 +386,9 @@ Date: 2026-08-16
 ## Notes
 
 ## 说明
+
+- Focused reflection tests passed, and all three loader compile/resource tasks completed. A full run hit the unrelated Windows `DataPersistenceManagerTest` temp-directory cleanup failure described above.
+- 聚焦反射测试通过，三端编译和资源处理完成。全量运行遇到上述无关的 Windows `DataPersistenceManagerTest` 临时目录清理失败。
 
 - This document covers automated verification in the current workspace. Runtime validation status is maintained in `31-report-verification.md`.
 - 本文档覆盖当前工作区内的自动化验证。运行时验证状态维护在 `31-report-verification.md`。
