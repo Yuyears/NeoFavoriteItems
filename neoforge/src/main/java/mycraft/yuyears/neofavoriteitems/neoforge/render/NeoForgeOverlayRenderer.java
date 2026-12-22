@@ -5,6 +5,7 @@ import mycraft.yuyears.neofavoriteitems.DebugLogger;
 import mycraft.yuyears.neofavoriteitems.NeoFavoriteItemsMod;
 import mycraft.yuyears.neofavoriteitems.application.InteractionGuardService;
 import mycraft.yuyears.neofavoriteitems.client.ClientInteractionFeedback;
+import mycraft.yuyears.neofavoriteitems.common.util.ReflectionHelper;
 import mycraft.yuyears.neofavoriteitems.domain.InteractionType;
 import mycraft.yuyears.neofavoriteitems.domain.LogicalSlotIndex;
 import mycraft.yuyears.neofavoriteitems.integration.SlotMappingService;
@@ -29,6 +30,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.lwjgl.glfw.GLFW;
 
@@ -131,17 +133,101 @@ public class NeoForgeOverlayRenderer extends OverlayRenderer {
             || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
     }
 
-    public static void renderScreenAbove(AbstractContainerScreen<?> screen, GuiGraphics graphics) {
-        if (instance != null) instance.renderContainerScreenOverlays(screen, graphics);
+    private static final CompixelLayout COMPIXEL = CompixelLayout.discover();
+
+    // Compose supplies the geometry. Only the backing menu slot determines ownership.
+    @SubscribeEvent
+    public void onComposeScreenRendered(ScreenEvent.Render.Post event) {
+        if (COMPIXEL == null || !(event.getScreen() instanceof AbstractContainerScreen<?> screen)
+            || !COMPIXEL.screenType().isInstance(screen)) return;
+
+        try {
+            Object layout = COMPIXEL.inventory().invoke(screen);
+            var slots = screen.getMenu().slots;
+            boolean bypass = NeoFavoriteItemsNeoForge.isBypassKeyHeld();
+            boolean locking = NeoFavoriteItemsNeoForge.isLockOperationKeyHeld();
+            drawEngine.beginFrame();
+            for (Object id : (Iterable<?>) COMPIXEL.visible().invoke(layout)) {
+                if (!(id instanceof Integer index) || index < 0 || index >= slots.size()) continue;
+                Slot slot = slots.get(index);
+                if (!slot.isActive()) continue;
+                var logical = SlotMappingService.fromPlayerInventoryIndex(getContainerSlotIndex(slot));
+                if (logical.isEmpty()) continue;
+                boolean occupied = hasItem(slot);
+                if (!isLockableSlot(logical.get(), occupied) && !shouldRenderOverlay(logical.get())) continue;
+                SlotRenderTarget target = COMPIXEL.target(layout, index, logical.get(), occupied);
+                if (target != null) submitSlotOverlay(target, bypass, locking, OverlayRenderPhase.ALL);
+            }
+            drawEngine.render(event.getGuiGraphics());
+        } catch (ReflectiveOperationException exception) {
+            DebugLogger.debug("Could not read Compixel slot layout: {}", exception.getMessage());
+        }
     }
 
-    private void renderContainerScreenOverlays(AbstractContainerScreen<?> screen, GuiGraphics context) {
+    private record CompixelLayout(Class<?> screenType, Method inventory, Method visible, Method bounds,
+                                  Method left, Method top, Method right, Method bottom) {
+        static CompixelLayout discover() {
+            try {
+                Class<?> screen = Class.forName("dev.compixel.forge.ComposeInventoryScreen", false,
+                    NeoForgeOverlayRenderer.class.getClassLoader());
+                Method inventory = screen.getMethod("getInventory");
+                Class<?> layout = inventory.getReturnType();
+                // Kotlin mangles the internal renderBounds name with the module version.
+                Method bounds = layout.getMethod("bounds", int.class);
+                for (Method method : layout.getMethods()) {
+                    if (method.getName().startsWith("renderBounds$") && method.getParameterCount() == 1
+                        && method.getParameterTypes()[0] == int.class && method.getReturnType() == bounds.getReturnType()) {
+                        bounds = method;
+                        break;
+                    }
+                }
+                Class<?> rect = bounds.getReturnType();
+                return new CompixelLayout(screen, inventory, layout.getMethod("getVisibleSlotIds"), bounds,
+                    rect.getMethod("getLeft"), rect.getMethod("getTop"), rect.getMethod("getRight"), rect.getMethod("getBottom"));
+            } catch (ReflectiveOperationException | LinkageError unavailable) {
+                return null;
+            }
+        }
+
+        SlotRenderTarget target(Object layout, int index, LogicalSlotIndex logical, boolean occupied)
+            throws ReflectiveOperationException {
+            Object rect = bounds.invoke(layout, index);
+            if (rect == null) return null;
+            int x = (int) Math.round((double) left.invoke(rect));
+            int y = (int) Math.round((double) top.invoke(rect));
+            int width = (int) Math.round((double) right.invoke(rect)) - x;
+            int height = (int) Math.round((double) bottom.invoke(rect)) - y;
+            if (width <= 0 || height <= 0) return null;
+            // Compixel Ore slots include a one-unit rim around the 16-unit item.
+            int inset = Math.round(Math.min(width, height) / 18f);
+            return new SlotRenderTarget(logical, occupied, x + inset, y + inset,
+                width - 2 * inset, height - 2 * inset);
+        }
+    }
+
+    @SubscribeEvent
+    public void onStorageForeground(ContainerScreenEvent.Render.Foreground event) {
+        var screen = event.getContainerScreen();
+        if (isSophisticatedStorageScreen(screen)) {
+            // StorageScreenBase has translated the pose to the menu origin and drawn the items.
+            renderContainerScreenOverlays(screen, event.getGuiGraphics(), true);
+        }
+    }
+
+    public static void renderScreenAbove(AbstractContainerScreen<?> screen, GuiGraphics graphics) {
+        if (COMPIXEL != null && COMPIXEL.screenType().isInstance(screen)) return;
+        if (instance != null && !instance.isSophisticatedStorageScreen(screen)) {
+            instance.renderContainerScreenOverlays(screen, graphics, false);
+        }
+    }
+
+    private void renderContainerScreenOverlays(AbstractContainerScreen<?> screen, GuiGraphics context, boolean storageForeground) {
         boolean isHoldingBypassKey = NeoFavoriteItemsNeoForge.isBypassKeyHeld();
         boolean isHoldingLockOperationKey = NeoFavoriteItemsNeoForge.isLockOperationKeyHeld();
 
         drawEngine.beginFrame();
         for (Slot slot : screen.getMenu().slots) {
-            if (!isPlayerInventorySlot(slot)) {
+            if (storageForeground && !slot.isActive()) {
                 continue;
             }
 
@@ -152,13 +238,13 @@ public class NeoForgeOverlayRenderer extends OverlayRenderer {
 
             boolean hasItem = hasItem(slot);
             if (isLockableSlot(logicalSlot.get(), hasItem) || shouldRenderOverlay(logicalSlot.get())) {
-                int x = slot.x + getScreenLeft(screen);
-                int y = slot.y + getScreenTop(screen);
+                int x = storageForeground ? slot.x : slot.x + getScreenLeft(screen);
+                int y = storageForeground ? slot.y : slot.y + getScreenTop(screen);
                 submitSlotOverlay(
                     SlotRenderTarget.standard(logicalSlot.get(), hasItem, x, y),
                     isHoldingBypassKey,
                     isHoldingLockOperationKey,
-                    OverlayRenderPhase.ABOVE_ITEM
+                    storageForeground ? OverlayRenderPhase.ALL : OverlayRenderPhase.ABOVE_ITEM
                 );
             }
         }
@@ -291,7 +377,7 @@ public class NeoForgeOverlayRenderer extends OverlayRenderer {
             return screenSlot;
         }
 
-        Slot hoveredSlot = readSlotField(screen, "hoveredSlot");
+        Slot hoveredSlot = screen.getSlotUnderMouse();
         if (hoveredSlot != null) {
             return hoveredSlot;
         }
@@ -310,7 +396,7 @@ public class NeoForgeOverlayRenderer extends OverlayRenderer {
 
     private Slot invokeScreenFindSlot(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
         try {
-            Method method = findMethod(screen.getClass(), "findSlot", double.class, double.class);
+            Method method = ReflectionHelper.findMethodInHierarchy(screen.getClass(), "findSlot", double.class, double.class);
             if (method == null) {
                 return null;
             }
@@ -331,24 +417,10 @@ public class NeoForgeOverlayRenderer extends OverlayRenderer {
             Method method = screen.getClass().getMethod("findSlot", double.class, double.class);
             Object result = method.invoke(screen, mouseX, mouseY);
             return result instanceof Slot slot ? slot : null;
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException | NoClassDefFoundError e) {
             DebugLogger.debug("NeoForge lock-operation sophisticated slot lookup failed: {}", e.toString());
             return null;
         }
-    }
-
-    private Method findMethod(Class<?> type, String name, Class<?>... parameterTypes) {
-        Class<?> current = type;
-        while (current != null) {
-            try {
-                Method method = current.getDeclaredMethod(name, parameterTypes);
-                method.setAccessible(true);
-                return method;
-            } catch (NoSuchMethodException ignored) {
-                current = current.getSuperclass();
-            }
-        }
-        return null;
     }
 
     private boolean isSophisticatedStorageScreen(AbstractContainerScreen<?> screen) {
@@ -391,23 +463,6 @@ public class NeoForgeOverlayRenderer extends OverlayRenderer {
                 Field field = type.getDeclaredField(name);
                 field.setAccessible(true);
                 return field.getInt(target);
-            } catch (NoSuchFieldException ignored) {
-                type = type.getSuperclass();
-            } catch (IllegalAccessException ignored) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    private Slot readSlotField(Object target, String name) {
-        Class<?> type = target.getClass();
-        while (type != null) {
-            try {
-                Field field = type.getDeclaredField(name);
-                field.setAccessible(true);
-                Object value = field.get(target);
-                return value instanceof Slot slot ? slot : null;
             } catch (NoSuchFieldException ignored) {
                 type = type.getSuperclass();
             } catch (IllegalAccessException ignored) {

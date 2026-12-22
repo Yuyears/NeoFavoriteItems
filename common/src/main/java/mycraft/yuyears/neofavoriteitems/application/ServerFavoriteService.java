@@ -648,6 +648,38 @@ public final class ServerFavoriteService {
         return false;
     }
 
+    public static boolean shouldPreventHeldItemUse(Player player, InteractionHand hand) {
+        if (!(player instanceof ServerPlayer) || hand == null) {
+            return false;
+        }
+
+        Inventory inventory = player.getInventory();
+        int inventoryIndex = hand == InteractionHand.MAIN_HAND ? inventory.selected : Inventory.SLOT_OFFHAND;
+        ItemStack heldStack = inventory.getItem(inventoryIndex);
+        if (heldStack.isEmpty() || isInventoryGuardBypassed(player)) {
+            return false;
+        }
+
+        FavoritesManager.getInstance().setPlayer(player.getUUID());
+        var decision = InteractionGuardService.getInstance().evaluate(
+            inventoryIndex,
+            InteractionType.USE_ITEM,
+            isBypassKeyHeld(player),
+            true
+        );
+        if (decision.denied()) {
+            DebugLogger.debug(
+                "Server prevented locked item use: player={} inventoryIndex={} hand={} reason={}",
+                player.getName().getString(),
+                inventoryIndex,
+                hand,
+                decision.reason()
+            );
+            return true;
+        }
+        return false;
+    }
+
     public static boolean shouldPreventInventoryRemove(Inventory inventory, int inventoryIndex) {
         if (!isServerPlayerInventoryIndex(inventory, inventoryIndex)) {
             return false;
@@ -955,6 +987,14 @@ public final class ServerFavoriteService {
         return SlotMappingService.fromPlayerInventoryIndex(inventoryIndex)
             .map(FavoritesManager.getInstance()::isSlotFavorite)
             .orElse(false);
+    }
+
+    public static boolean shouldPreventInventoryInsert(Inventory inventory, int inventoryIndex) {
+        if (!isServerPlayerInventoryIndex(inventory, inventoryIndex) || isInventoryGuardBypassed(inventory.player)) {
+            return false;
+        }
+        FavoritesManager.getInstance().setPlayer(inventory.player.getUUID());
+        return isIncomingTargetLocked(inventory.player, inventoryIndex);
     }
 
     private static boolean isIncomingTargetLocked(Player player, int inventoryIndex) {

@@ -37,6 +37,9 @@ public abstract class MouseTweaksMainCompatMixin {
         @Coerce Object button,
         CallbackInfoReturnable<Boolean> cir
     ) {
+        if (isBeyondDimensionsScreen(screen)) {
+            return;
+        }
         if (!isLeftButton(button) || !NeoFavoriteItemsNeoForge.isLockOperationKeyHeld()) {
             return;
         }
@@ -74,6 +77,9 @@ public abstract class MouseTweaksMainCompatMixin {
         @Coerce Object button,
         CallbackInfoReturnable<Boolean> cir
     ) {
+        if (isBeyondDimensionsScreen(screen)) {
+            return;
+        }
         if (!isLeftButton(button) || !NeoFavoriteItemsNeoForge.isLockOperationKeyHeld()) {
             neoFavoriteItems$lockDragPrimed = false;
             return;
@@ -134,11 +140,25 @@ public abstract class MouseTweaksMainCompatMixin {
         @Coerce Object button,
         CallbackInfoReturnable<Boolean> cir
     ) {
+        if (isBeyondDimensionsScreen(screen)) {
+            return;
+        }
         if (isLeftButton(button) && neoFavoriteItems$lockDragPrimed) {
             neoFavoriteItems$lockDragPrimed = false;
             DebugLogger.debug("NeoForge Mouse Tweaks lock operation released");
             cir.setReturnValue(false);
         }
+    }
+
+    private static boolean isBeyondDimensionsScreen(Screen screen) {
+        Class<?> type = screen == null ? null : screen.getClass();
+        while (type != null) {
+            if ("com.wintercogs.beyonddimensions.client.ui.base.BdInventoryScreen".equals(type.getName())) {
+                return true;
+            }
+            type = type.getSuperclass();
+        }
+        return false;
     }
 
     private static boolean isLeftButton(Object button) {

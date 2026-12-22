@@ -251,6 +251,8 @@ Location: `common/.../render`
 - Mixin 和 NeoForge 适配类复用 common 决策服务。锁定操作的基础状态机只处理 Alt 物理点击、事件拦截与释放收尾；Mouse Tweaks 存在时，拖动槽位进入检测由兼容层转发到同一个加载器槽位切换 handler，漏进来的 `slotClicked` 库存动作只会被取消。
 - Container mouse state machines on all three loaders consume Alt-left-click or Alt-left-drag before vanilla can turn it into `PICKUP` or `QUICK_MOVE`. NeoForge Sophisticated Backpacks uses a dedicated pure slot-location branch that avoids `StorageScreenBase.findSlot`, because that method carries storage-screen click semantics such as filtered/all-similar selection and empty-slot behavior.
 - 三个平台的容器鼠标状态机会在原版把 Alt+左键或 Alt+左键拖动转换成 `PICKUP`/`QUICK_MOVE` 前消费掉。NeoForge Sophisticated Backpacks 使用专用的纯槽位定位分支，避免调用 `StorageScreenBase.findSlot`，因为该方法包含过滤/同类选择和空槽点击等存储界面业务语义。
+- Container slot lookup checks each screen class for its matching method and continues to the parent when an optional type prevents reflection; this preserves screen-specific slot rules and keeps missing integrations from crashing clicks.
+- 容器槽位查找会逐层检查界面类的同名方法，遇到可选类型导致反射失败时继续查父类；该逻辑保留界面专属槽位规则，也避免缺失的可选依赖让点击崩溃。
 - NeoForge Sophisticated compatibility resolves player inventory slots through `StorageContainerMenuBase` indexing: storage slots come first, then the 36 player-inventory slots, followed by optional extra/upgrade slots. Server menu click protection ignores Sophisticated storage-owned slots even when their item-handler slot numbers overlap player inventory indices.
 - NeoForge 的 Sophisticated 兼容通过 `StorageContainerMenuBase` 的索引体系定位玩家物品栏槽位：先是存储槽，然后是 36 个玩家背包槽，之后才是可选 extra/upgrade 槽。服务端菜单点击保护会忽略 Sophisticated 自己的存储槽，即使这些 item-handler 槽号与玩家背包索引重叠也不会误拦。
 - NeoForge has one additional low-level `MouseHandler` press entry for modpacks where empty-slot clicks do not reach `ScreenEvent` or `mouseClicked`. When Mouse Tweaks is present, this entry primes and toggles the press target without canceling the raw press so Mouse Tweaks can still initialize drag detection.
@@ -425,6 +427,8 @@ Location: `common/.../render`
 - 容器自身槽位收藏尚未实现。
 - Item-movement policy has configuration entrypoints, but complex move tracking while bypass is held still needs work.
 - 物品移动策略已有配置入口，旁路状态下的复杂移动追踪仍需继续完善。
+- Target architecture constraint: `common` must load on dedicated servers without `net.minecraft.client.*` references. Move client UI and rendering to a module that depends on `common`.
+- 目标架构约束：`common` 必须能在不含 `net.minecraft.client.*` 引用的情况下由专用服务端加载。客户端 UI 和渲染应移入依赖 `common` 的模块。
 - Visual feedback and actual sound playback still need implementation.
 - 视觉反馈和音效实际播放仍需补齐。
 - Automated coverage details belong in `30-report-tests.md`.
@@ -437,6 +441,8 @@ Location: `common/.../render`
 - NeoForge 的 Sophisticated 空槽拖动标记在 Mouse Tweaks 不为这些空槽发出拖动进入采样的整合包中属于已知兼容限制；空槽单击切换仍受支持。
 - The inspected nearby-container quick-stack behavior for the Confluence modpack is provided by the Better Experience addon, so compatibility is attached to Better Experience's fast-storage source stack boundary.
 - 当前排查到的汇流整合包附近容器一键存储行为由附属 Better Experience 提供，因此兼容挂在 Better Experience 一键存储的来源 stack 边界。
+- Optional-mod class and method lookup must tolerate missing types and continue through safe fallback paths. Preserve screen-specific overrides before inherited slot lookup.
+- 可选模组的类和方法查找必须容忍类型缺失，并继续安全回退；屏幕自定义槽位查找应优先于父类查找。
 
 ## Maintenance Rules
 
@@ -444,6 +450,10 @@ Location: `common/.../render`
 
 - Prefer putting new logic in `common`; keep loader layers as thin adapters.
 - 新逻辑优先放入 `common`，平台层保持薄适配。
+- After the module split, compile `common` and `common-client` as separate Gradle projects. Loader projects depend on their outputs instead of adding common source directories to their source sets.
+- 完成模块拆分后，`common` 与 `common-client` 必须作为独立 Gradle 项目编译。加载器项目应依赖模块产物，不得把 common 源码目录直接并入自身 source set。
+- After the module split, keep `common-client` dependent on `common`, never the reverse. Do not create separate component, compatibility, or public API modules until independent packaging or multiple consumers require them.
+- 完成模块拆分后，`common-client` 只能依赖 `common`，不得反向依赖。只有需要独立打包或出现多个消费者时，才新增组件库、兼容库或公开 API 模块。
 - Loader-neutral core mixins live under `common/.../mixin` and are registered by `neo_favorite_items.common.mixins.json`. Loader configs retain client hooks and true platform adapters.
 - 平台无关核心 Mixin 位于 `common/.../mixin`，由 `neo_favorite_items.common.mixins.json` 注册；各平台配置只保留客户端钩子与真实平台适配。
 - Keep optional compatibility mixins loader-local while their `IMixinConfigPlugin` ownership or target availability checks differ. Consolidate only when source, mappings, dependencies, and loading policy all match.
@@ -460,6 +470,8 @@ Location: `common/.../render`
 - 第三方兼容 Mixin 必须放在对应平台的 `mixin/compat` 包中，只注册到非 required 的 `*.compat.mixins.json`，并使用 `<模组或功能><目标或场景>CompatMixin` 命名模式。
 - In Forge/NeoForge compat mixin plugins, prefer `LoadingModList.get().getModFileById(modId)` during early loading and use `ModList.get().isLoaded(modId)` only as a later fallback. Fabric compat can use Fabric Loader or class-provider presence checks.
 - Forge/NeoForge 兼容 Mixin plugin 中，早期加载阶段优先使用 `LoadingModList.get().getModFileById(modId)`，只把 `ModList.get().isLoaded(modId)` 作为后续回退。Fabric 兼容可使用 Fabric Loader 或 class-provider 存在性检查。
+- Compile success does not establish compatibility. Validate remapped release JARs, Mixin registration, and loader startup before claiming loader or third-party compatibility.
+- 编译通过不能证明兼容。声明加载器或第三方模组兼容前，必须验证 remap 后发布 JAR、Mixin 注册和加载器启动。
 - When adding an Overlay style, update:
 - 新增 Overlay 样式时，同时更新：
   - `NeoFavoriteItemsConfig.OverlayStyle`

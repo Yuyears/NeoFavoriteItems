@@ -18,6 +18,8 @@ public class NeoForgeCompatMixinPlugin implements IMixinConfigPlugin {
     private static final String SUS_INSTANT_SWAP_MOD_ID = "susinstantswap";
     private static final String HOTBAR_SWAPPER_MOD_ID = "hotbarswapper";
     private static final String WCWT_MOD_ID = "wcwt";
+    private static final String MOUSE_TWEAKS_MOD_ID = "mousetweaks";
+    private static final String BEYOND_DIMENSIONS_MOD_ID = "beyonddimensions";
     
     @Override
     public void onLoad(String mixinPackage) {
@@ -41,6 +43,11 @@ public class NeoForgeCompatMixinPlugin implements IMixinConfigPlugin {
 
         if (mixinClassName.endsWith("MouseTweaksMainCompatMixin")) {
             return true;
+        }
+
+        if (mixinClassName.endsWith("BeyondDimensionsMouseTweaksCompatMixin")
+            || mixinClassName.endsWith("MouseTweaksScreenAccessor")) {
+            return isModLoaded(MOUSE_TWEAKS_MOD_ID) && isModLoaded(BEYOND_DIMENSIONS_MOD_ID);
         }
 
         if (mixinClassName.endsWith("QuarkEasyTransferringClientCompatMixin")) {
@@ -101,7 +108,12 @@ public class NeoForgeCompatMixinPlugin implements IMixinConfigPlugin {
     
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-        // Not needed
+        if (mixinClassName.endsWith("BeyondDimensionsMouseTweaksCompatMixin")) {
+            String mouseTweaksInterface = "yalter/mousetweaks/api/IMTModGuiContainer3Ex";
+            if (!targetClass.interfaces.contains(mouseTweaksInterface)) {
+                targetClass.interfaces.add(mouseTweaksInterface);
+            }
+        }
     }
     
     private boolean isModLoaded(String modId) {

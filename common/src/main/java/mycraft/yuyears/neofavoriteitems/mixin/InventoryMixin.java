@@ -1,6 +1,8 @@
 package mycraft.yuyears.neofavoriteitems.mixin;
 
+import mycraft.yuyears.neofavoriteitems.api.SlotLockApi;
 import mycraft.yuyears.neofavoriteitems.application.ServerFavoriteService;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,7 +16,17 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Mixin(Inventory.class)
-public abstract class InventoryMixin {
+public abstract class InventoryMixin implements Container {
+    @Override
+    public boolean canTakeItem(Container destination, int index, ItemStack stack) {
+        return SlotLockApi.canExtract(((Inventory) (Object) this).player, index);
+    }
+
+    @Override
+    public boolean canPlaceItem(int index, ItemStack stack) {
+        return SlotLockApi.canInsert(((Inventory) (Object) this).player, index);
+    }
+
     @Unique
     private Map<Integer, ItemStack> neoFavoriteItems$preservedDeathDropStacks;
 
