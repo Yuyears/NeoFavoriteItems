@@ -15,7 +15,8 @@ public record ServerRulesSnapshot(
     boolean allowBypassWithKey,
     NeoFavoriteItemsConfig.SlotMoveBehavior moveBehavior,
     boolean preserveLockedSlotContents,
-    boolean debugEnabled
+    boolean debugEnabled,
+    boolean lockSplitStacks
 ) {
     public static ServerRulesSnapshot from(NeoFavoriteItemsConfig config) {
         return new ServerRulesSnapshot(
@@ -31,7 +32,8 @@ public record ServerRulesSnapshot(
             config.lockBehavior.allowBypassWithKey,
             config.slotBehavior.moveBehavior,
             config.deathBehavior.preserveLockedSlotContents,
-            config.debug.enabled
+            config.debug.enabled,
+            config.slotBehavior.lockSplitStacks
         );
     }
 
@@ -49,6 +51,7 @@ public record ServerRulesSnapshot(
         config.slotBehavior.moveBehavior = moveBehavior;
         config.deathBehavior.preserveLockedSlotContents = preserveLockedSlotContents;
         config.debug.enabled = debugEnabled;
+        config.slotBehavior.lockSplitStacks = lockSplitStacks;
     }
 
     public void write(FriendlyByteBuf buffer) {
@@ -65,6 +68,7 @@ public record ServerRulesSnapshot(
         buffer.writeEnum(moveBehavior);
         buffer.writeBoolean(preserveLockedSlotContents);
         buffer.writeBoolean(debugEnabled);
+        buffer.writeBoolean(lockSplitStacks);
     }
 
     public static ServerRulesSnapshot read(FriendlyByteBuf buffer) {
@@ -73,7 +77,7 @@ public record ServerRulesSnapshot(
             buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
             buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
             buffer.readBoolean(), buffer.readEnum(NeoFavoriteItemsConfig.SlotMoveBehavior.class),
-            buffer.readBoolean(), buffer.readBoolean()
+            buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean()
         );
     }
 }

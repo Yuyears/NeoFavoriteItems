@@ -6,6 +6,7 @@ import mycraft.yuyears.neofavoriteitems.ConfigManager;
 import mycraft.yuyears.neofavoriteitems.ServerConfigAccess;
 import mycraft.yuyears.neofavoriteitems.ServerRulesSnapshot;
 import mycraft.yuyears.neofavoriteitems.application.ClientFavoriteSyncService;
+import mycraft.yuyears.neofavoriteitems.application.FollowItemMove;
 import mycraft.yuyears.neofavoriteitems.application.ServerFavoriteService;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -72,6 +73,7 @@ public final class FabricFavoriteNetworking {
                 if (player.hasPermissions(2)) {
                     payload.rules().applyTo(ConfigManager.getInstance().getConfig());
                     ConfigManager.getInstance().saveServerConfig();
+                    ServerFavoriteService.refreshMoveRules(player);
                 }
                 sendServerConfigStatus(player);
             })
@@ -85,7 +87,7 @@ public final class FabricFavoriteNetworking {
             rules -> ClientPlayNetworking.send(new UpdateServerConfigPayload(rules))
         );
         ClientPlayNetworking.registerGlobalReceiver(SyncFavoritesPayload.TYPE, (payload, context) ->
-            context.client().execute(() -> ClientFavoriteSyncService.applyFullSync(payload.revision(), payload.favoriteSlots()))
+            context.client().execute(() -> ClientFavoriteSyncService.applyFullSync(payload.revision(), payload.favoriteSlots(), payload.lockedCursorMenu(), payload.followItems()))
         );
 
         ClientPlayNetworking.registerGlobalReceiver(SyncFavoriteChangesPayload.TYPE, (payload, context) ->
@@ -143,7 +145,7 @@ public final class FabricFavoriteNetworking {
     }
 
     public static SyncFavoritesPayload createFullSyncPayload(ServerPlayer player) {
-        return new SyncFavoritesPayload(ServerFavoriteService.currentRevision(player), ServerFavoriteService.getFavoritesFor(player));
+        return new SyncFavoritesPayload(ServerFavoriteService.currentRevision(player), ServerFavoriteService.getFavoritesFor(player), ServerFavoriteService.lockedCursorMenu(player), FollowItemMove.enabled());
     }
 
     public static void sendFullSync(ServerPlayer player) {
@@ -293,7 +295,7 @@ public final class FabricFavoriteNetworking {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    public record SyncFavoritesPayload(long revision, Set<Integer> favoriteSlots) implements CustomPacketPayload {
+    public record SyncFavoritesPayload(long revision, Set<Integer> favoriteSlots, int lockedCursorMenu, boolean followItems) implements CustomPacketPayload {
         public static final Type<SyncFavoritesPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(NeoFavoriteItemsMod.MOD_ID, "sync_favorites")
         );
@@ -306,6 +308,8 @@ public final class FabricFavoriteNetworking {
             for (int slot : payload.favoriteSlots) {
                 buffer.writeInt(slot);
             }
+            buffer.writeInt(payload.lockedCursorMenu);
+            buffer.writeBoolean(payload.followItems);
         }
 
         private static SyncFavoritesPayload read(FriendlyByteBuf buffer) {
@@ -315,7 +319,7 @@ public final class FabricFavoriteNetworking {
             for (int i = 0; i < size; i++) {
                 favoriteSlots.add(buffer.readInt());
             }
-            return new SyncFavoritesPayload(revision, favoriteSlots);
+            return new SyncFavoritesPayload(revision, favoriteSlots, buffer.readInt(), buffer.readBoolean());
         }
 
         @Override

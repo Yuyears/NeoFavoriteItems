@@ -9,6 +9,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin {
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void neoFavoriteItems$clearConsumedLocks(CallbackInfo ci) {
+        ServerFavoriteService.validateFollowLocks((ServerPlayer) (Object) this);
+    }
+
     @Inject(method = "restoreFrom", at = @At("HEAD"))
     private void neoFavoriteItems$beginRespawnInventoryRestoreBypass(ServerPlayer oldPlayer, boolean keepEverything, CallbackInfo ci) {
         ServerFavoriteService.beginRespawnInventoryRestoreBypass((ServerPlayer) (Object) this, keepEverything);

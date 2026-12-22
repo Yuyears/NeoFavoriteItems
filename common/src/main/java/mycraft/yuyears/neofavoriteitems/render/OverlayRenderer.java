@@ -5,6 +5,7 @@ import mycraft.yuyears.neofavoriteitems.ConfigManager;
 import mycraft.yuyears.neofavoriteitems.FavoritesManager;
 import mycraft.yuyears.neofavoriteitems.NeoFavoriteItemsConfig;
 import mycraft.yuyears.neofavoriteitems.application.FavoriteLockRules;
+import mycraft.yuyears.neofavoriteitems.application.ClientFavoriteSyncService;
 import mycraft.yuyears.neofavoriteitems.domain.LogicalSlotIndex;
 
 public abstract class OverlayRenderer {
@@ -47,7 +48,7 @@ public abstract class OverlayRenderer {
     }
 
     protected boolean isLockableSlot(LogicalSlotIndex slotIndex, boolean hasItem) {
-        return hasItem || FavoriteLockRules.canKeepEmptySlotLocked(configManager.getConfig());
+        return hasItem || (!ClientFavoriteSyncService.followsItems() && FavoriteLockRules.canKeepEmptySlotLocked(configManager.getConfig()));
     }
 
     protected boolean shouldRenderOverlay(LogicalSlotIndex slotIndex) {

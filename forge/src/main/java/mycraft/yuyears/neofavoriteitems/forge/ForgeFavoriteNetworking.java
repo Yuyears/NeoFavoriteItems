@@ -7,6 +7,7 @@ import mycraft.yuyears.neofavoriteitems.ConfigManager;
 import mycraft.yuyears.neofavoriteitems.ServerConfigAccess;
 import mycraft.yuyears.neofavoriteitems.ServerRulesSnapshot;
 import mycraft.yuyears.neofavoriteitems.application.ClientFavoriteSyncService;
+import mycraft.yuyears.neofavoriteitems.application.FollowItemMove;
 import mycraft.yuyears.neofavoriteitems.application.ServerFavoriteService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
@@ -107,7 +108,7 @@ public final class ForgeFavoriteNetworking {
     }
 
     private static SyncFavoritesPayload createFullSyncPayload(ServerPlayer player) {
-        return new SyncFavoritesPayload(ServerFavoriteService.currentRevision(player), ServerFavoriteService.getFavoritesFor(player));
+        return new SyncFavoritesPayload(ServerFavoriteService.currentRevision(player), ServerFavoriteService.getFavoritesFor(player), ServerFavoriteService.lockedCursorMenu(player), FollowItemMove.enabled());
     }
 
     private static void requestFullSync() {
@@ -163,7 +164,7 @@ public final class ForgeFavoriteNetworking {
     }
 
     private static void handleFullSync(SyncFavoritesPayload payload, CustomPayloadEvent.Context context) {
-        context.enqueueWork(() -> ClientFavoriteSyncService.applyFullSync(payload.revision(), payload.favoriteSlots()));
+        context.enqueueWork(() -> ClientFavoriteSyncService.applyFullSync(payload.revision(), payload.favoriteSlots(), payload.lockedCursorMenu(), payload.followItems()));
         context.setPacketHandled(true);
     }
 
@@ -209,6 +210,7 @@ public final class ForgeFavoriteNetworking {
             if (player != null && player.hasPermissions(2)) {
                 payload.rules().applyTo(ConfigManager.getInstance().getConfig());
                 ConfigManager.getInstance().saveServerConfig();
+                ServerFavoriteService.refreshMoveRules(player);
             }
             sendServerConfigStatus(player);
         });
@@ -359,7 +361,7 @@ public final class ForgeFavoriteNetworking {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    public record SyncFavoritesPayload(long revision, Set<Integer> favoriteSlots) implements CustomPacketPayload {
+    public record SyncFavoritesPayload(long revision, Set<Integer> favoriteSlots, int lockedCursorMenu, boolean followItems) implements CustomPacketPayload {
         public static final Type<SyncFavoritesPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(NeoFavoriteItemsMod.MOD_ID, "sync_favorites")
         );
@@ -369,10 +371,12 @@ public final class ForgeFavoriteNetworking {
         private static void write(FriendlyByteBuf buffer, SyncFavoritesPayload payload) {
             buffer.writeLong(payload.revision);
             writeSlots(buffer, payload.favoriteSlots);
+            buffer.writeInt(payload.lockedCursorMenu);
+            buffer.writeBoolean(payload.followItems);
         }
 
         private static SyncFavoritesPayload read(FriendlyByteBuf buffer) {
-            return new SyncFavoritesPayload(buffer.readLong(), readSlots(buffer));
+            return new SyncFavoritesPayload(buffer.readLong(), readSlots(buffer), buffer.readInt(), buffer.readBoolean());
         }
 
         @Override

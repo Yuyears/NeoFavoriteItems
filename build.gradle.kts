@@ -6,10 +6,6 @@ plugins {
     id("architectury-plugin") version "3.4.162" apply false
 }
 
-val resolvedBuildNumber = providers.gradleProperty("build_number").orElse("build0").get()
-val releaseChannel = providers.gradleProperty("release_channel").orElse("dev").get()
-extra["build_number"] = resolvedBuildNumber
-
 allprojects {
     apply(plugin = "java")
     apply(plugin = "idea")
@@ -38,7 +34,7 @@ allprojects {
 
     tasks.withType<AbstractArchiveTask>().configureEach {
         if (project.name in setOf("fabric", "forge", "neoforge")) {
-            archiveFileName.set("${rootProject.property("archives_base_name")}-${rootProject.property("minecraft_version")}-${project.name}-${releaseChannel}-${project.version}-${resolvedBuildNumber}.jar")
+            archiveFileName.set("${rootProject.property("archives_base_name")}-${rootProject.property("minecraft_version")}-${project.name}-${project.version}.jar")
         }
     }
 
@@ -58,7 +54,7 @@ val copyLoaderJarsToResult = tasks.register<Copy>("copyLoaderJarsToResult") {
 
     loaderProjectNames.forEach { loaderName ->
         from(project(":$loaderName").layout.buildDirectory.dir("libs")) {
-            include("${rootProject.property("archives_base_name")}-${rootProject.property("minecraft_version")}-$loaderName-$releaseChannel-${rootProject.property("mod_version")}-$resolvedBuildNumber.jar")
+            include("${rootProject.property("archives_base_name")}-${rootProject.property("minecraft_version")}-$loaderName-${rootProject.version}.jar")
         }
     }
 }

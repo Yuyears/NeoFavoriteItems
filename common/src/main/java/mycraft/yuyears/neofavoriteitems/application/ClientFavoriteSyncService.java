@@ -12,14 +12,31 @@ import java.util.stream.Collectors;
 public final class ClientFavoriteSyncService {
     private static final AtomicLong LAST_REVISION = new AtomicLong(-1L);
 
+    private static int lockedCursorMenu = -1;
+    private static boolean followsItems;
+
     private ClientFavoriteSyncService() {}
 
     public static synchronized void resetSession() {
         LAST_REVISION.set(-1L);
+        followsItems = false;
+        lockedCursorMenu = -1;
         DebugLogger.debug("Client reset favorite sync session");
     }
 
     public static synchronized boolean applyFullSync(long revision, Set<Integer> favoriteSlots) {
+        return applyFullSync(revision, favoriteSlots, -1, false);
+    }
+
+    public static boolean followsItems() {
+        return followsItems;
+    }
+
+    public static boolean isCursorLocked(int menuId) {
+        return menuId >= 0 && lockedCursorMenu == menuId;
+    }
+
+    public static synchronized boolean applyFullSync(long revision, Set<Integer> favoriteSlots, int cursorMenu, boolean follow) {
         long currentRevision = LAST_REVISION.get();
         if (isStale(revision, currentRevision)) {
             DebugLogger.debug("Client ignored stale full sync: revision={} lastRevision={}", revision, currentRevision);
@@ -31,6 +48,8 @@ public final class ClientFavoriteSyncService {
             .flatMap(OptionalSlots::stream)
             .collect(Collectors.toSet());
         FavoritesManager.getStateService().setFavoriteSlots(logicalSlots);
+        lockedCursorMenu = cursorMenu;
+        followsItems = follow;
         LAST_REVISION.set(revision);
         DebugLogger.debug("Client applied favorite full sync: revision={} slots={}", revision, favoriteSlots);
         return true;

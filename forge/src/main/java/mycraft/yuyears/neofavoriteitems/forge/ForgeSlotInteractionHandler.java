@@ -32,7 +32,7 @@ public final class ForgeSlotInteractionHandler {
             return true;
         }
         boolean isFavorite = FavoritesManager.getInstance().isSlotFavorite(logicalSlot.get());
-        if (!FavoriteLockRules.canToggleFavorite(isFavorite, hasItem, ConfigManager.getInstance().getConfig())) {
+        if (!FavoriteLockRules.canToggleOnClient(isFavorite, hasItem, ConfigManager.getInstance().getConfig())) {
             DebugLogger.debug(
                 "Forge slot toggle ignored: inventoryIndex={} hasItem=false reason=empty_slot_disabled",
                 inventoryIndex

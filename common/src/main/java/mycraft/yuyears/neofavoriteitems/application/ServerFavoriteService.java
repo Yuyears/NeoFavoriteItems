@@ -74,6 +74,31 @@ public final class ServerFavoriteService {
         return FavoritesManager.getStateService().getFavoriteSlots();
     }
 
+    public static int lockedCursorMenu(ServerPlayer player) {
+        return CarriedLock.get(player.containerMenu.getCarried()) ? player.containerMenu.containerId : -1;
+    }
+
+    static void syncFollowLocks(ServerPlayer player) {
+        markFavoriteStateChanged(player, "follow_item");
+        correctionSyncSender.accept(player);
+    }
+
+    public static void validateFollowLocks(ServerPlayer player) {
+        if (!FollowItemMove.enabled() || !player.isAlive() || isInventoryGuardBypassed(player)) return;
+        var manager = FavoritesManager.getInstance();
+        manager.setPlayer(player.getUUID());
+        if (manager.clearEmptyLocks(player.getInventory())) syncFollowLocks(player);
+    }
+
+    public static void refreshMoveRules(ServerPlayer editor) {
+        for (ServerPlayer player : editor.server.getPlayerList().getPlayers()) {
+            if (!FollowItemMove.enabled()) CarriedLock.set(player.containerMenu.getCarried(), false);
+            long revision = currentRevision(player);
+            validateFollowLocks(player);
+            if (revision == currentRevision(player)) correctionSyncSender.accept(player);
+        }
+    }
+
     public static long currentRevision(ServerPlayer player) {
         return revisionsByPlayer.getOrDefault(player.getUUID(), 0L);
     }
@@ -974,8 +999,7 @@ public final class ServerFavoriteService {
         }
 
         var config = ConfigManager.getInstance().getConfig();
-        if (!config.general.lockEmptySlots
-            || config.general.autoUnlockEmptySlots
+        if (!FavoriteLockRules.canKeepEmptySlotLocked(config)
             || config.general.allowItemsIntoLockedEmptySlots) {
             return false;
         }
