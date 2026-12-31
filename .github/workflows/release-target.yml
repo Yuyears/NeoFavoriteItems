@@ -1,0 +1,115 @@
+name: Release one Minecraft version
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+      bump:
+        type: string
+        required: true
+      custom:
+        type: string
+        required: true
+      channel:
+        type: string
+        required: true
+      retry:
+        type: string
+        required: true
+      dry_run:
+        type: boolean
+        required: true
+      github_release:
+        type: boolean
+        required: true
+      modrinth:
+        type: boolean
+        required: true
+      curseforge:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+    with:
+      target: ${{ inputs.target }}
+      bump: ${{ inputs.bump }}
+      channel: ${{ inputs.channel }}
+      custom: ${{ inputs.custom }}
+      retry: ${{ inputs.retry }}
+
+  tag:
+    needs: build
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Reserve version at the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          TESTED_SHA: ${{ needs.build.outputs.sha }}
+          RETRY: ${{ inputs.retry }}
+        run: |
+          if [[ -z "$RETRY" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$TESTED_SHA"
+          else
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$TESTED_SHA"
+          fi
+
+  github:
+    needs: [build, tag]
+    if: inputs.github_release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages-${{ needs.build.outputs.tag }}
+      - name: Create release without overwriting existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          flags=()
+          if [[ "$CHANNEL" != release ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" --verify-tag --title "NeoFavoriteItems $TAG" --notes-file notes.md "${flags[@]}" ./*.jar
+
+  publish:
+    needs: [build, tag]
+    if: inputs.modrinth || inputs.curseforge
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: ${{ fromJSON(inputs.target == '1.20.1' && '["fabric","forge"]' || '["fabric","neoforge"]') }}
+        destination: [modrinth, curseforge]
+    steps:
+      - uses: actions/download-artifact@v4
+        if: inputs[matrix.destination]
+        with:
+          name: packages-${{ needs.build.outputs.tag }}
+      - uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        if: inputs[matrix.destination]
+        with:
+          modrinth-id: ${{ matrix.destination == 'modrinth' && vars.MODRINTH_PROJECT_ID || '' }}
+          modrinth-token: ${{ matrix.destination == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: ${{ matrix.destination == 'curseforge' && vars.CURSEFORGE_PROJECT_ID || '' }}
+          curseforge-token: ${{ matrix.destination == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+          files: '*-${{ matrix.loader }}-${{ needs.build.outputs.version }}.jar'
+          name: NeoFavoriteItems ${{ needs.build.outputs.tag }} (${{ matrix.loader }})
+          version: ${{ needs.build.outputs.version }}+${{ needs.build.outputs.mc }}-${{ matrix.loader }}
+          version-type: ${{ inputs.channel }}
+          changelog-file: notes.md
+          loaders: ${{ matrix.loader }}
+          game-versions: ${{ needs.build.outputs.mc }}
+          java: ${{ inputs.target == '1.20.1' && '17' || '21' }}
