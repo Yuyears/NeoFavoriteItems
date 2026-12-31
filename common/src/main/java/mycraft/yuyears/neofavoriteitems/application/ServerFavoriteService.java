@@ -58,7 +58,7 @@ public final class ServerFavoriteService {
         favoritesManager.toggleSlotFavorite(logicalSlot.get());
         DataPersistenceManager.getInstance().cacheData(player.getUUID());
         boolean nowFavorite = favoritesManager.isSlotFavorite(logicalSlot.get());
-        long revision = nextRevision(player);
+        long revision = nextRevision(player.getUUID());
         DebugLogger.debug(
             "Server toggled favorite: player={} inventoryIndex={} nowLocked={} revision={}",
             player.getName().getString(),
@@ -110,7 +110,7 @@ public final class ServerFavoriteService {
 
         FavoritesManager.getStateService().setPlayer(player.getUUID());
         DataPersistenceManager.getInstance().cacheData(player.getUUID());
-        long revision = nextRevision(player);
+        long revision = nextRevision(player.getUUID());
         DebugLogger.debug(
             "Server marked favorite state changed: player={} reason={} revision={}",
             player.getName().getString(),
@@ -122,8 +122,17 @@ public final class ServerFavoriteService {
 
     public static void resetRevision(ServerPlayer player) {
         revisionsByPlayer.put(player.getUUID(), 0L);
-        bypassStateByPlayer.put(player.getUUID(), false);
-        correctionSyncTicksByPlayer.remove(player.getUUID());
+        clearInteractionState(player.getUUID());
+    }
+
+    public static long onRespawn(UUID id) {
+        clearInteractionState(id);
+        return nextRevision(id);
+    }
+
+    private static void clearInteractionState(UUID id) {
+        bypassStateByPlayer.put(id, false);
+        correctionSyncTicksByPlayer.remove(id);
     }
 
     public static void setCorrectionSyncSender(Consumer<ServerPlayer> sender) {
@@ -659,7 +668,8 @@ public final class ServerFavoriteService {
             inventoryIndex,
             InteractionType.CLICK,
             isBypassKeyHeld(player),
-            incomingStack != null && !incomingStack.isEmpty()
+            incomingStack != null && !incomingStack.isEmpty(),
+            slot.hasItem()
         );
         if (decision.denied()) {
             DebugLogger.debug(
@@ -760,7 +770,8 @@ public final class ServerFavoriteService {
                 inventoryIndex,
                 InteractionType.QUICK_MOVE,
                 isBypassKeyHeld(player),
-                true
+                true,
+                !currentStack.isEmpty()
             );
         if (decision.denied()) {
             DebugLogger.debug(
@@ -796,7 +807,8 @@ public final class ServerFavoriteService {
             inventoryIndex,
             InteractionType.QUICK_MOVE,
             isBypassKeyHeld(player),
-            true
+            true,
+            !currentStack.isEmpty()
         );
         return decision.denied()
             && tryRerouteDeniedIncomingStack(inventory, inventoryIndex, currentStack, incomingStack, decision);
@@ -824,7 +836,8 @@ public final class ServerFavoriteService {
             inventory.selected,
             InteractionType.QUICK_MOVE,
             isBypassKeyHeld(player),
-            true
+            true,
+            !currentStack.isEmpty()
         );
         return decision.denied()
             && tryRerouteDeniedIncomingStack(inventory, inventory.selected, currentStack, incomingStack, decision);
@@ -1275,7 +1288,8 @@ public final class ServerFavoriteService {
             inventoryIndex,
             type,
             isBypassKeyHeld(player),
-            incomingHasItem
+            incomingHasItem,
+            !player.getInventory().getItem(inventoryIndex).isEmpty()
         );
     }
 
@@ -1343,8 +1357,8 @@ public final class ServerFavoriteService {
         };
     }
 
-    private static long nextRevision(ServerPlayer player) {
-        return revisionsByPlayer.merge(player.getUUID(), 1L, Long::sum);
+    private static long nextRevision(UUID id) {
+        return revisionsByPlayer.merge(id, 1L, Long::sum);
     }
 
     private static final class InstantSwapTransaction {

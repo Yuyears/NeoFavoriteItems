@@ -13,6 +13,15 @@ public record OverlayProfile(OverlayMode mode, List<OverlayLayer> layers) {
         layers = List.copyOf(layers);
     }
 
+    private static net.minecraft.resources.ResourceLocation textureFor(NeoFavoriteItemsConfig.OverlayStyle style, String materialId) {
+        if (materialId != null && materialId.startsWith("custom:")) {
+            var manager = mycraft.yuyears.neofavoriteitems.ClientPlatformSupport.getCustomTextureManager();
+            var custom = manager == null ? null : manager.resolve(materialId);
+            if (custom != null) return custom;
+        }
+        return OverlayTextureCatalog.textureFor(style, materialId);
+    }
+
     public static OverlayProfile fromConfig(OverlayMode mode, OverlayProfileConfig config, float lockedOpacity) {
         float configuredOpacity = finiteOr(config.opacity, 1.0f);
         float effectiveOpacity = config.opacityBehavior == OverlayProfileConfig.OpacityBehavior.MULTIPLY_LOCKED
@@ -22,7 +31,7 @@ public record OverlayProfile(OverlayMode mode, List<OverlayLayer> layers) {
             ? OverlayLayerType.FILL
             : OverlayLayerType.TEXTURE;
         OverlayMaterial material = new OverlayMaterial(
-            OverlayTextureCatalog.textureFor(config.style, config.materialId),
+            textureFor(config.style, config.materialId),
             config.color,
             effectiveOpacity,
             type == OverlayLayerType.FILL

@@ -54,7 +54,7 @@ public final class TintedTextureRegistry {
         NativeImage customSource = null;
         try {
             var resource = Minecraft.getInstance().getResourceManager().getResource(key.source);
-            var customManager = mycraft.yuyears.neofavoriteitems.PlatformFavoriteSupport.getCustomTextureManager();
+            var customManager = mycraft.yuyears.neofavoriteitems.ClientPlatformSupport.getCustomTextureManager();
             customSource = resource.isEmpty() && customManager != null ? customManager.readSource(key.source) : null;
             if (resource.isEmpty() && customSource == null) return key.source;
             try (var stream = resource.isPresent() ? resource.get().open() : null;

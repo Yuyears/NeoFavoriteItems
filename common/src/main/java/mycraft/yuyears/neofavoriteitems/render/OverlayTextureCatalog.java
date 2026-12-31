@@ -79,11 +79,6 @@ public final class OverlayTextureCatalog {
 
     static ResourceLocation textureFor(NeoFavoriteItemsConfig.OverlayStyle style, String materialId) {
         if (NO_MATERIAL.equals(materialId)) return null;
-        if (materialId != null && materialId.startsWith("custom:")) {
-            var manager = mycraft.yuyears.neofavoriteitems.PlatformFavoriteSupport.getCustomTextureManager();
-            ResourceLocation custom = manager == null ? null : manager.resolve(materialId);
-            if (custom != null) return custom;
-        }
         BuiltinMaterial material = BuiltinMaterial.fromId(materialId);
         if (material != null) return texture(material.filename);
         NeoFavoriteItemsConfig.OverlayStyle selectedPreset = presetStyle(materialId);

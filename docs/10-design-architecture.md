@@ -29,7 +29,11 @@ This document records the current project structure and implementation boundarie
 - Keep the client responsive while using server-authoritative state and sync when the server has the mod installed.
 - 客户端保持响应速度，服务端安装时负责权威状态和同步。
 - Share common-layer services across Fabric, Forge, and NeoForge wherever practical.
-- Fabric、Forge、NeoForge 尽量共享 common 层服务。
+- Fabric、NeoForge 尽量共享 common 层服务。
+
+The loaders package compiled outputs from both shared projects before remapping. Only `common-client` depends on `common`. The shared Mixin descriptor lists client hooks under `client` only.
+
+加载器在 remap 前打包两个共享项目的编译产物。`common` 保留配置模型、槽位几何和规则，不能引用客户端类。配置页使用独立控件和布局，平台绘制钩子调用共享渲染管线。
 
 ## Module Structure
 
@@ -50,6 +54,11 @@ common/
                    Overlay 抽象和颜色工具
     *.java         Config, state, common initialization, logging
                    配置、状态、公共初始化和日志
+
+common-client/
+  client/          Config screen, ui/control, ui/layout, input feedback
+  render/          Overlay compiler, textures, pipeline and drawing
+  mixin/           CarriedOverlayMixin (client list only)
   src/main/resources/assets/neo_favorite_items/
     lang/          en_us.json, zh_cn.json
     textures/      Overlay PNG textures
@@ -62,12 +71,7 @@ fabric/
     Optional third-party compatibility mixins
     可选第三方软联动 Mixin
 
-forge/
-  Forge entrypoint, network payloads, mixins, Forge events/key bindings/renderer
-  Forge 入口、网络 payload、Mixin、Forge 事件/按键/渲染器
-  src/main/java/.../forge/mixin/compat/
-    Optional third-party compatibility mixins
-    可选第三方软联动 Mixin
+forge/            Archived at 907361f, excluded from Gradle
 
 neoforge/
   NeoForge entrypoint, network payloads, mixins, NeoForge events/key bindings/renderer
@@ -215,10 +219,10 @@ Location: `common/.../render`
 - Mixin 覆盖普通容器、创造模式槽位、物品栏交互、统一 Alt 锁定操作鼠标状态机、按住锁定操作键时漏进来的 `slotClicked` 取消，以及玩家背包变更保护。
 - Player inventory mutation protection includes standard `Slot` mutation APIs such as `safeInsert`, `safeTake`, `tryRemove`, `remove`, `set`, and `setByPlayer`, avoiding risky global item-read hiding while covering custom menus that respect Minecraft slot semantics.
 - 玩家背包变更保护覆盖 `safeInsert`、`safeTake`、`tryRemove`、`remove`、`set` 和 `setByPlayer` 等标准 `Slot` 变更 API，在不隐藏全局物品读取的前提下覆盖遵循 Minecraft 槽位语义的自定义菜单。
-- Forge/NeoForge additionally guard player-inventory item-handler wrappers (`InvWrapper` and `RangedWrapper`) only at mutation boundaries such as validity checks, extraction, insertion, and direct writes. Read APIs such as `getStackInSlot` and `getSlotLimit` are left untouched so item-handler-backed custom GUIs keep rendering real player inventory contents.
-- Forge/NeoForge 还会在玩家背包 item-handler 包装器（`InvWrapper` 与 `RangedWrapper`）的变更边界进行保护，例如有效性检查、提取、放入和直接写入。`getStackInSlot` 与 `getSlotLimit` 等读取 API 不再被改写，以保证基于 item handler 的自定义 GUI 继续显示真实玩家背包内容。
-- Forge/NeoForge slot resolvers map `SlotItemHandler` instances backed by `InvWrapper` or `RangedWrapper` back to player inventory indices. This covers JustDireThings-style screens where player slots are item-handler slots rather than vanilla `Slot(playerInventory, ...)` instances.
-- Forge/NeoForge 的槽位解析器会把由 `InvWrapper` 或 `RangedWrapper` 支撑的 `SlotItemHandler` 映射回玩家背包索引。该路径覆盖 JustDireThings 这类把玩家槽实现为 item-handler 槽，而不是原版 `Slot(playerInventory, ...)` 的界面。
+- NeoForge additionally guard player-inventory item-handler wrappers (`InvWrapper` and `RangedWrapper`) only at mutation boundaries such as validity checks, extraction, insertion, and direct writes. Read APIs such as `getStackInSlot` and `getSlotLimit` are left untouched so item-handler-backed custom GUIs keep rendering real player inventory contents.
+- NeoForge 还会在玩家背包 item-handler 包装器（`InvWrapper` 与 `RangedWrapper`）的变更边界进行保护，例如有效性检查、提取、放入和直接写入。`getStackInSlot` 与 `getSlotLimit` 等读取 API 不再被改写，以保证基于 item handler 的自定义 GUI 继续显示真实玩家背包内容。
+- NeoForge slot resolvers map `SlotItemHandler` instances backed by `InvWrapper` or `RangedWrapper` back to player inventory indices. This covers JustDireThings-style screens where player slots are item-handler slots rather than vanilla `Slot(playerInventory, ...)` instances.
+- NeoForge 的槽位解析器会把由 `InvWrapper` 或 `RangedWrapper` 支撑的 `SlotItemHandler` 映射回玩家背包索引。该路径覆盖 JustDireThings 这类把玩家槽实现为 item-handler 槽，而不是原版 `Slot(playerInventory, ...)` 的界面。
 - Optional compatibility mixins are isolated in non-required compat configs and the per-loader `mixin/compat` packages. Compatibility mixin classes use the `<ModOrFeature><TargetOrScenario>CompatMixin` naming pattern, such as `Ae2MenuCompatMixin`, `MouseTweaksMainCompatMixin`, and `ClientSortSortHandlerCompatMixin`. AE2 compatibility targets shared abstractions (`AEBaseMenu` and `MEStorageMenu`) and avoids early `ModList`/class-presence decisions, following the Mouse Tweaks-style runtime mixin application pattern.
 - 可选兼容 Mixin 隔离在非 required 的 compat 配置和各平台 `mixin/compat` 包中。兼容 Mixin 类使用 `<模组或功能><目标或场景>CompatMixin` 命名模式，例如 `Ae2MenuCompatMixin`、`MouseTweaksMainCompatMixin` 与 `ClientSortSortHandlerCompatMixin`。AE2 兼容目标限定在公共抽象（`AEBaseMenu` 与 `MEStorageMenu`），并避免过早依赖 `ModList`/类存在性判断，采用更接近 Mouse Tweaks 的运行时 Mixin 应用方式。
 - NeoForge Su's Instant Swap compatibility targets its three `SwapEngine` click emitters. Unlocked and bypassed operations remain upstream-owned. With the lock-operation key held, locked pairs cancel the upstream click and send one validated operation request; the server executes the complete click plan in one task, verifies the resulting stack cycle, moves favorite state, increments the revision, and sends authoritative sync. Client-only installations retain local post-state validation.
@@ -249,8 +253,8 @@ Location: `common/.../render`
 - `NeoForgeFavoriteNetworking`：NeoForge payload 注册与收发。
 - Mixins and NeoForge adapters reuse common decision services. Lock-operation toggles have a single Alt-state-machine exit: the physical click and each sampled drag slot call the loader slot-toggle handler directly, while leaked `slotClicked` inventory actions are only canceled.
 - Mixin 和 NeoForge 适配类复用 common 决策服务。锁定操作的基础状态机只处理 Alt 物理点击、事件拦截与释放收尾；Mouse Tweaks 存在时，拖动槽位进入检测由兼容层转发到同一个加载器槽位切换 handler，漏进来的 `slotClicked` 库存动作只会被取消。
-- Container mouse state machines on all three loaders consume Alt-left-click or Alt-left-drag before vanilla can turn it into `PICKUP` or `QUICK_MOVE`. NeoForge Sophisticated Backpacks uses a dedicated pure slot-location branch that avoids `StorageScreenBase.findSlot`, because that method carries storage-screen click semantics such as filtered/all-similar selection and empty-slot behavior.
-- 三个平台的容器鼠标状态机会在原版把 Alt+左键或 Alt+左键拖动转换成 `PICKUP`/`QUICK_MOVE` 前消费掉。NeoForge Sophisticated Backpacks 使用专用的纯槽位定位分支，避免调用 `StorageScreenBase.findSlot`，因为该方法包含过滤/同类选择和空槽点击等存储界面业务语义。
+- Container mouse state machines on both supported loaders consume Alt-left-click or Alt-left-drag before vanilla can turn it into `PICKUP` or `QUICK_MOVE`. NeoForge Sophisticated Backpacks uses a dedicated pure slot-location branch that avoids `StorageScreenBase.findSlot`, because that method carries storage-screen click semantics such as filtered/all-similar selection and empty-slot behavior.
+- 两个受支持平台的容器鼠标状态机会在原版把 Alt+左键或 Alt+左键拖动转换成 `PICKUP`/`QUICK_MOVE` 前消费掉。NeoForge Sophisticated Backpacks 使用专用的纯槽位定位分支，避免调用 `StorageScreenBase.findSlot`，因为该方法包含过滤/同类选择和空槽点击等存储界面业务语义。
 - Container slot lookup checks each screen class for its matching method and continues to the parent when an optional type prevents reflection; this preserves screen-specific slot rules and keeps missing integrations from crashing clicks.
 - 容器槽位查找会逐层检查界面类的同名方法，遇到可选类型导致反射失败时继续查父类；该逻辑保留界面专属槽位规则，也避免缺失的可选依赖让点击崩溃。
 - NeoForge Sophisticated compatibility resolves player inventory slots through `StorageContainerMenuBase` indexing: storage slots come first, then the 36 player-inventory slots, followed by optional extra/upgrade slots. Server menu click protection ignores Sophisticated storage-owned slots even when their item-handler slot numbers overlap player inventory indices.
@@ -305,8 +309,8 @@ Location: `common/.../render`
 12. 副手交换会同时检查悬停/当前槽与 `40` 号副手槽；Shift 点击装备会先检查对应护甲/副手目标槽再允许来源移动。
 13. Standard slot mutations are guarded at `Slot` API boundaries so custom menu flows that call `safeInsert`, `safeTake`, `tryRemove`, `remove`, `set`, or `setByPlayer` still reuse the common decision service.
 14. 标准槽位变更会在 `Slot` API 边界被守卫，因此调用 `safeInsert`、`safeTake`、`tryRemove`、`remove`、`set` 或 `setByPlayer` 的自定义菜单流程仍会复用 common 决策服务。
-15. Forge/NeoForge item-handler-backed player inventory views keep read APIs transparent while guarding extraction, insertion, and direct mutation. This protects external transfers without making locked slots look empty in custom screens such as JustDireThings.
-16. Forge/NeoForge 中基于 item handler 的玩家背包视图保持读取 API 透明，只拦截提取、放入和直接变更。这样既能保护外部转移，也不会让 JustDireThings 等自定义界面中的锁定槽显示为空。
+15. NeoForge item-handler-backed player inventory views keep read APIs transparent while guarding extraction, insertion, and direct mutation. This protects external transfers without making locked slots look empty in custom screens such as JustDireThings.
+16. NeoForge 中基于 item handler 的玩家背包视图保持读取 API 透明，只拦截提取、放入和直接变更。这样既能保护外部转移，也不会让 JustDireThings 等自定义界面中的锁定槽显示为空。
 17. Item-handler-backed player slots are resolved before overlay rendering, client `slotClicked` handling, container mouse state machines, and server menu click handling. This keeps JDT-style GUI behavior consistent with vanilla inventory slots.
 18. 基于 item handler 的玩家槽位会在 Overlay 渲染、客户端 `slotClicked`、容器鼠标状态机和服务端菜单点击处理中先被解析，因此 JDT 风格 GUI 的行为与原版玩家槽保持一致。
 19. AE2 `MOVE_REGION` uses AE2 menu-layer compatibility: player-slot sources are blocked in `AEBaseMenu.quickMoveStack`, and network-to-player region moves are canceled from `MEStorageMenu.handleNetworkInteraction` when they would target a locked player inventory slot.
@@ -335,8 +339,8 @@ Location: `common/.../render`
 40. 旁路键状态由客户端按键轮询同步到服务端。
 41. When the lock-operation key is held, the state machine has explicit exits: `beginPress` activates the operation and toggles the press target, `toggleEnteredSlot` handles Mouse Tweaks drag-enter targets, `toggleLeakedSlotClick` handles Sophisticated leaked click actions, and `consumeActiveDrag` only suppresses leaked vanilla drag while active.
 42. 按住锁定操作键时，状态机有明确出口：`beginPress` 激活操作并切换按下目标，`toggleEnteredSlot` 处理 Mouse Tweaks 拖动进入目标，`toggleLeakedSlotClick` 处理 Sophisticated 漏出的点击动作，`consumeActiveDrag` 只在 active 时吞掉漏出的原版拖动。
-43. Mouse Tweaks compatibility on all three loaders refreshes Mouse Tweaks' screen bookkeeping, borrows its `getSlotUnderMouse` and `oldSelectedSlot` slot-enter detection, then consumes the Alt drag event before Mouse Tweaks can run its own click semantics. Newly entered slots are handed to this mod's lock-operation toggle exit, keeping Mouse Tweaks optional without inheriting its empty-slot, carried-stack, shift, or config rules.
-44. 三个平台的 Mouse Tweaks 兼容都会先刷新 Mouse Tweaks 的界面账本，借用它的 `getSlotUnderMouse` 与 `oldSelectedSlot` 槽位进入检测，然后在 Mouse Tweaks 执行自身点击语义前消费 Alt 拖动事件。新进入的槽位会交给本模组的锁定操作切换出口，因此 Mouse Tweaks 仍是可选兼容，但不会继承它的空槽、光标物品、Shift 或配置规则。
+43. Mouse Tweaks compatibility on both supported loaders refreshes Mouse Tweaks' screen bookkeeping, borrows its `getSlotUnderMouse` and `oldSelectedSlot` slot-enter detection, then consumes the Alt drag event before Mouse Tweaks can run its own click semantics. Newly entered slots are handed to this mod's lock-operation toggle exit, keeping Mouse Tweaks optional without inheriting its empty-slot, carried-stack, shift, or config rules.
+44. 两个受支持平台的 Mouse Tweaks 兼容都会先刷新 Mouse Tweaks 的界面账本，借用它的 `getSlotUnderMouse` 与 `oldSelectedSlot` 槽位进入检测，然后在 Mouse Tweaks 执行自身点击语义前消费 Alt 拖动事件。新进入的槽位会交给本模组的锁定操作切换出口，因此 Mouse Tweaks 仍是可选兼容，但不会继承它的空槽、光标物品、Shift 或配置规则。
 45. In NeoForge Sophisticated screens, empty-slot single clicks may be recovered through the low-level press entry when other GUI/input mods suppress higher-level events. Empty-slot drag marking is not guaranteed because it depends on Mouse Tweaks emitting slot-enter samples for those Sophisticated empty slots.
 46. 在 NeoForge 的 Sophisticated 系列界面中，如果其他 GUI/输入模组压掉高层事件，空槽单击可由低层按下入口恢复。空槽拖动标记不作保证，因为它依赖 Mouse Tweaks 是否为这些 Sophisticated 空槽发出槽位进入采样。
 
@@ -377,9 +381,9 @@ Location: `common/.../render`
 ### 死亡与重生
 
 1. Loader player-clone/copy events route death lifecycle handling into `PlatformFavoriteSupport`.
-2. 三个平台的玩家 clone/copy 事件会把死亡生命周期处理路由到 `PlatformFavoriteSupport`。
+2. 两个受支持平台的玩家 clone/copy 事件会把死亡生命周期处理路由到 `PlatformFavoriteSupport`。
 3. Loader `ServerPlayer.restoreFrom` mixins ask `ServerFavoriteService` whether the respawn inventory-copy scope should be treated as an internal inventory operation before vanilla copies items.
-4. 三个平台的 `ServerPlayer.restoreFrom` Mixin 会在原版复制物品前询问 `ServerFavoriteService`，判断本次重生库存复制是否应被视为内部库存操作。
+4. 两个受支持平台的 `ServerPlayer.restoreFrom` Mixin 会在原版复制物品前询问 `ServerFavoriteService`，判断本次重生库存复制是否应被视为内部库存操作。
 5. The bypass policy combines runtime preservation state and the death config: it is enabled only on the server, and only when `keepEverything`, the world's `keepInventory` gamerule, or `deathBehavior.preserveLockedSlotContents` indicates that some inventory content should survive.
 6. 绕过策略会综合运行时保留状态与死亡配置：仅服务端、且 `keepEverything`、世界规则 `keepInventory` 或 `deathBehavior.preserveLockedSlotContents` 表明存在需要保留的背包内容时才启用。
 7. With vanilla inventory preservation (`keepInventory=true` or `keepEverything=true`), vanilla restoration and the loader clone/copy fallback run under the same scoped guard bypass and restore the full old inventory.
@@ -396,7 +400,7 @@ Location: `common/.../render`
 1. Outside GUI screens, vanilla triggers selected-slot drops from `Minecraft.handleKeybinds`.
 2. 在 GUI 外，原版通过 `Minecraft.handleKeybinds` 触发当前手持槽位的丢弃。
 3. Loader-specific client mixins redirect the `LocalPlayer.drop(boolean)` call.
-4. 三个平台的客户端 Mixin 会重定向 `LocalPlayer.drop(boolean)` 调用。
+4. 两个受支持平台的客户端 Mixin 会重定向 `LocalPlayer.drop(boolean)` 调用。
 5. `ClientDropGuard` checks favorite state and bypass-key rules before the drop packet or animation is emitted.
 6. `ClientDropGuard` 会在发出丢弃数据包或播放动画前检查收藏状态和旁路规则。
 
@@ -468,8 +472,8 @@ Location: `common/.../render`
 - 优先通过整理模组自身的锁槽机制做兼容，避免替换第三方容器插入算法。第三方存储/容器自身槽位必须保持在 NeoFavoriteItems 锁定约束之外，除非能解析为玩家自己的 `Inventory`。
 - Put third-party compatibility mixins under the loader's `mixin/compat` package, register them only in the non-required `*.compat.mixins.json`, and name them with the `<ModOrFeature><TargetOrScenario>CompatMixin` pattern.
 - 第三方兼容 Mixin 必须放在对应平台的 `mixin/compat` 包中，只注册到非 required 的 `*.compat.mixins.json`，并使用 `<模组或功能><目标或场景>CompatMixin` 命名模式。
-- In Forge/NeoForge compat mixin plugins, prefer `LoadingModList.get().getModFileById(modId)` during early loading and use `ModList.get().isLoaded(modId)` only as a later fallback. Fabric compat can use Fabric Loader or class-provider presence checks.
-- Forge/NeoForge 兼容 Mixin plugin 中，早期加载阶段优先使用 `LoadingModList.get().getModFileById(modId)`，只把 `ModList.get().isLoaded(modId)` 作为后续回退。Fabric 兼容可使用 Fabric Loader 或 class-provider 存在性检查。
+- In NeoForge compat mixin plugins, prefer `LoadingModList.get().getModFileById(modId)` during early loading and use `ModList.get().isLoaded(modId)` only as a later fallback. Fabric compat can use Fabric Loader or class-provider presence checks.
+- NeoForge 兼容 Mixin plugin 中，早期加载阶段优先使用 `LoadingModList.get().getModFileById(modId)`，只把 `ModList.get().isLoaded(modId)` 作为后续回退。Fabric 兼容可使用 Fabric Loader 或 class-provider 存在性检查。
 - Compile success does not establish compatibility. Validate remapped release JARs, Mixin registration, and loader startup before claiming loader or third-party compatibility.
 - 编译通过不能证明兼容。声明加载器或第三方模组兼容前，必须验证 remap 后发布 JAR、Mixin 注册和加载器启动。
 - When adding an Overlay style, update:
@@ -478,7 +482,7 @@ Location: `common/.../render`
   - `OverlayRenderer` resource paths
   - `OverlayRenderer` 资源路径
   - all three platform renderers
-  - 三个平台渲染器
+  - 两个受支持平台渲染器
   - `common/src/main/resources/assets/neo_favorite_items/textures`
 - When adding a config option, update:
 - 新增配置项时，同时更新：
