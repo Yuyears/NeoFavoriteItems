@@ -6,7 +6,7 @@ import java.util.Map;
 import mycraft.yuyears.neofavoriteitems.ConfigManager;
 import mycraft.yuyears.neofavoriteitems.DebugLogger;
 import mycraft.yuyears.neofavoriteitems.NeoFavoriteItemsConfig;
-import mycraft.yuyears.neofavoriteitems.PlatformFavoriteSupport;
+import mycraft.yuyears.neofavoriteitems.ClientPlatformSupport;
 import mycraft.yuyears.neofavoriteitems.OverlayProfileConfig;
 import mycraft.yuyears.neofavoriteitems.ServerConfigAccess;
 import mycraft.yuyears.neofavoriteitems.ServerRulesSnapshot;
@@ -259,7 +259,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
             Component.translatable("screen.neo_favorite_items.refresh_assets"), ignored -> refreshAssets());
         assetsFolderButton = new NfiButton(assetsWidth, 0, folderWidth, 20, Component.empty(), ignored -> {
             if (assetsButton != null) assetsButton.setFocused(false);
-            PlatformFavoriteSupport.openCustomAssetsDirectory();
+            ClientPlatformSupport.openCustomAssetsDirectory();
         });
         assetsFolderButton.setIcon(ResourceLocation.fromNamespaceAndPath(NeoFavoriteItemsMod.MOD_ID, "textures/folder.png"));
         assetsFolderButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
@@ -552,7 +552,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
 
     private List<String> materialValues() {
         List<String> values = new java.util.ArrayList<>(OverlayTextureCatalog.presetIds());
-        var registry = PlatformFavoriteSupport.getCustomAssetRegistry();
+        var registry = ClientPlatformSupport.getCustomAssetRegistry();
         if (registry != null) registry.entries().forEach(entry -> values.add(entry.id()));
         return values;
     }
@@ -1058,12 +1058,12 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
     }
 
     private void refreshAssets() {
-        var registry = PlatformFavoriteSupport.getCustomAssetRegistry();
+        var registry = ClientPlatformSupport.getCustomAssetRegistry();
         if (registry == null) {
             assetSummary = Component.translatable("screen.neo_favorite_items.assets_unavailable").getString();
             return;
         }
-        var textureRefresh = PlatformFavoriteSupport.refreshCustomTextures();
+        var textureRefresh = ClientPlatformSupport.refreshCustomTextures();
         var entries = textureRefresh == null ? registry.refresh() : textureRefresh.entries();
         assetSummary = entries.isEmpty()
             ? Component.translatable("screen.neo_favorite_items.assets_none").getString()

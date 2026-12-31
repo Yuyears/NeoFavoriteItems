@@ -33,17 +33,17 @@ allprojects {
     }
 
     tasks.withType<AbstractArchiveTask>().configureEach {
-        if (project.name in setOf("fabric", "forge", "neoforge")) {
+        if (project.name in setOf("fabric", "neoforge")) {
             archiveFileName.set("${rootProject.property("archives_base_name")}-${rootProject.property("minecraft_version")}-${project.name}-${project.version}.jar")
         }
     }
 
 }
 
-val loaderProjectNames = listOf("fabric", "forge", "neoforge")
+val loaderProjectNames = listOf("fabric", "neoforge")
 val copyLoaderJarsToResult = tasks.register<Copy>("copyLoaderJarsToResult") {
     group = "build"
-    description = "Copies Fabric, Forge, and NeoForge release jars into build/result."
+    description = "Copies Fabric and NeoForge release jars into build/result."
 
     dependsOn(loaderProjectNames.map { ":$it:remapJar" })
     into(layout.buildDirectory.dir("result"))

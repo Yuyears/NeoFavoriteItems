@@ -21,7 +21,7 @@ public final class TextureRegistry {
     private ResourceManager resourceManager;
 
     public TextureMetadata get(ResourceLocation texture) {
-        var customManager = mycraft.yuyears.neofavoriteitems.PlatformFavoriteSupport.getCustomTextureManager();
+        var customManager = mycraft.yuyears.neofavoriteitems.ClientPlatformSupport.getCustomTextureManager();
         TextureMetadata custom = customManager == null ? null : customManager.metadata(texture);
         if (custom != null) return custom;
         ResourceManager currentResourceManager = Minecraft.getInstance().getResourceManager();

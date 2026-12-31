@@ -14,8 +14,8 @@
 - Java：21
 - Build system: Gradle Kotlin DSL + Architectury Loom
 - 构建系统：Gradle Kotlin DSL + Architectury Loom
-- Supported loaders: Fabric, Forge, NeoForge
-- 支持加载器：Fabric、Forge、NeoForge
+- Supported loaders: Fabric, NeoForge
+- 支持加载器：Fabric、NeoForge
 
 ## Feature Overview
 
@@ -59,10 +59,10 @@
 - 槽位级守卫还覆盖 `safeInsert`、`safeTake`、`remove` 和 `set` 等标准 `Slot` API，因此使用 Minecraft 槽位语义的自定义菜单无需逐个界面适配也能受到保护。
 - When an external block tries to place an item into a locked empty selected slot, the server reroutes the item to an empty unlocked hotbar slot, then an empty unlocked main-inventory slot, and finally drops it if no safe slot exists.
 - 当外部方块尝试把物品放入已锁定的空当前槽时，服务端会先改放到空且未锁定的快捷栏槽，再改放到空且未锁定的主背包槽；若都没有可用位置，则把物品掉落到地上。
-- Forge/NeoForge item-handler wrappers for player inventory no longer hide locked stacks from read APIs, so custom GUIs such as JustDireThings still render the actual player items while extraction, insertion, and direct writes remain guarded.
-- Forge/NeoForge 的玩家背包 item-handler 包装器不再在读取 API 中隐藏锁定物品，因此 JustDireThings 等自定义 GUI 仍会显示真实玩家物品，同时提取、放入和直接写入仍会被拦截。
-- Forge/NeoForge slot resolution also recognizes player slots exposed as `SlotItemHandler(InvWrapper/RangedWrapper)`, enabling overlays and early click guards in item-handler-backed GUIs.
-- Forge/NeoForge 的槽位解析也能识别以 `SlotItemHandler(InvWrapper/RangedWrapper)` 暴露的玩家槽位，因此基于 item handler 的 GUI 中也会渲染 Overlay 并提前拦截点击。
+- NeoForge item-handler wrappers for player inventory no longer hide locked stacks from read APIs, so custom GUIs such as JustDireThings still render the actual player items while extraction, insertion, and direct writes remain guarded.
+- NeoForge 的玩家背包 item-handler 包装器不再在读取 API 中隐藏锁定物品，因此 JustDireThings 等自定义 GUI 仍会显示真实玩家物品，同时提取、放入和直接写入仍会被拦截。
+- NeoForge slot resolution also recognizes player slots exposed as `SlotItemHandler(InvWrapper/RangedWrapper)`, enabling overlays and early click guards in item-handler-backed GUIs.
+- NeoForge 的槽位解析也能识别以 `SlotItemHandler(InvWrapper/RangedWrapper)` 暴露的玩家槽位，因此基于 item handler 的 GUI 中也会渲染 Overlay 并提前拦截点击。
 - AE2 terminal `MOVE_REGION` is handled through AE2's shared menu abstractions when AE2 is present, covering space-left-click transfers without adapting each terminal screen separately.
 - 安装 AE2 时，AE2 终端的 `MOVE_REGION` 会通过 AE2 公共菜单抽象层处理，覆盖空格+左键转移，而不需要逐个终端界面适配。
 - Inventory sorting compatibility uses each sorter mod's own locked-slot concept when available: Quark and Inventory Tweaks ReFoxed receive favorite player-inventory slots as sorting-locked slots so sorting skips them instead of clearing or reordering them.
@@ -71,8 +71,8 @@
 - NeoForge 上的 Better Experience 一键存储只跳过已锁玩家背包来源 stack，附近容器搜索和目标放入逻辑保持该模组原样。
 - NeoForge Quark hotbar changer swaps are handled separately from sorting: when Quark's `Z` hotbar switch exchanges hotbar slots with main-inventory rows, the item exchange bypasses the generic lock guard and the favorite state moves with the exchanged stack.
 - NeoForge 的 Quark 快捷栏切换会与排序分开处理：当 Quark 的 `Z` 键快捷栏切换在快捷栏与主背包行之间交换物品时，该物品交换会绕过通用锁槽守卫，并让收藏状态跟随被交换的物品移动。
-- Mouse Tweaks-style drag clicks are supported on all three loaders. The compatibility layer borrows Mouse Tweaks' slot-enter detection, then routes newly entered player-inventory slots to NeoFavoriteItems' own lock toggle path instead of Mouse Tweaks' click semantics.
-- 三个平台均支持 Mouse Tweaks 风格的拖动点击。兼容层只借用 Mouse Tweaks 的槽位进入检测，然后把新进入的玩家背包槽交给 NeoFavoriteItems 自己的锁定切换路径，而不是执行 Mouse Tweaks 的点击语义。
+- Mouse Tweaks-style drag clicks are supported on both supported loaders. The compatibility layer borrows Mouse Tweaks' slot-enter detection, then routes newly entered player-inventory slots to NeoFavoriteItems' own lock toggle path instead of Mouse Tweaks' click semantics.
+- 两个受支持平台均支持 Mouse Tweaks 风格的拖动点击。兼容层只借用 Mouse Tweaks 的槽位进入检测，然后把新进入的玩家背包槽交给 NeoFavoriteItems 自己的锁定切换路径，而不是执行 Mouse Tweaks 的点击语义。
 - On NeoForge, the normal `AbstractContainerScreen` fallback for Mouse Tweaks simulated clicks remains active alongside the dedicated Sophisticated screen path. Both paths now reuse slot-location helpers rather than Mouse Tweaks' event flow, which preserves vanilla GUI drag-lock toggling while keeping the Sophisticated empty-slot fix.
 - 在 NeoForge 上，普通 `AbstractContainerScreen` 的 Mouse Tweaks 模拟点击 fallback 会与 Sophisticated 专用路径同时保留：两条路径现在都只复用槽位定位 helper，而不依赖 Mouse Tweaks 的事件流，这样既能维持原版 GUI 的拖拽锁定切换，也不会回退 Sophisticated 空槽修复。
 - NeoForge modpacks that suppress Sophisticated empty-slot screen events are handled by a low-level press entry. With Mouse Tweaks installed, that entry does not cancel the raw press, so normal Mouse Tweaks drag detection remains available; Sophisticated empty-slot drag marking still depends on Mouse Tweaks exposing drag-enter samples for those empty slots.
@@ -124,12 +124,12 @@
 
 ```text
 .
-├─ common/       Loader-neutral code, config, state, persistence, render abstraction, resources
-│                平台无关代码、配置、状态、持久化、渲染抽象和资源
+├─ common/       Loader-neutral code, config, state, persistence, configuration models
+│                平台无关代码、配置、状态、持久化、渲染配置模型
+├─ common-client/ Shared UI, input and rendering / 共用界面、输入和绘制
 ├─ fabric/       Fabric entrypoints, networking, mixins, key bindings, rendering adapters
 │                Fabric 入口、网络、Mixin、按键和渲染适配
-├─ forge/        Forge entrypoint, networking, mixins, events, key bindings, rendering adapters
-│                Forge 入口、网络、Mixin、事件、按键和渲染适配
+├─ forge/        Archived Forge 1.21.1 sources (停止维护)
 ├─ neoforge/     NeoForge entrypoint, networking, mixins, events, key bindings, rendering adapters
 │                NeoForge 入口、网络、Mixin、事件、按键和渲染适配
 ├─ gradle/       Gradle Wrapper
@@ -150,14 +150,14 @@ Common source code lives under `common/src/main/java/mycraft/yuyears/neofavorite
 - `integration`：`SlotMappingService`
 - `persistence`: `DataPersistenceManager`
 - `persistence`：`DataPersistenceManager`
-- `render`: `OverlayRenderer`
-- `render`：`OverlayRenderer`
+- `common-client/render`: `OverlayRenderer`
+- `common-client/render`：`OverlayRenderer`
 - Root package: `ConfigManager`, `FavoritesManager`, `NeoFavoriteItemsConfig`, `DebugLogger`
 - 根包：`ConfigManager`、`FavoritesManager`、`NeoFavoriteItemsConfig`、`DebugLogger`
 
-Common resources live under `common/src/main/resources/assets/neo_favorite_items`; loader modules merge these resources during `processResources`.
+Common resources live under `common-client/src/main/resources/assets/neo_favorite_items`; loader modules merge these resources during `jar`.
 
-公共资源位于 `common/src/main/resources/assets/neo_favorite_items`，平台模块会在 `processResources` 阶段合并这些资源。
+公共资源位于 `common-client/src/main/resources/assets/neo_favorite_items`，平台模块会在 `jar` 阶段合并这些资源。
 
 Third-party soft-compatibility mixins live under each loader's `mixin/compat` package and are loaded only from the non-required `*.compat.mixins.json` files. Compatibility mixin classes use `<ModOrFeature><TargetOrScenario>CompatMixin`, for example `Ae2MenuCompatMixin`.
 
@@ -175,12 +175,11 @@ Third-party soft-compatibility mixins live under each loader's `mixin/compat` pa
 # Build one loader
 # 单独构建
 .\gradle.bat :fabric:build
-.\gradle.bat :forge:build
 .\gradle.bat :neoforge:build
 
 # Compile Java only
 # 只编译 Java
-.\gradle.bat :common:compileJava :fabric:compileJava :forge:compileJava :neoforge:compileJava
+.\gradle.bat :common:compileJava :fabric:compileJava :common-client:compileJava :neoforge:compileJava
 ```
 
 Build outputs:
@@ -204,7 +203,7 @@ CI tests and packages every branch push and pull request. Development builds use
 2. Select destinations and run again with dry run disabled. Every publication reserves a tag such as `v1.21.1-0.0.3-beta.1`. Stable versions advance independently for each Minecraft version. The first build without a stable tag uses `mod_version` as its baseline.
 3. If a publication fails, use **Re-run failed jobs**. To add a missing destination at the same commit, supply the exact version in retry and select only unpublished destinations. Existing GitHub releases are never overwritten.
 
-1. 在 Actions 的 Release 页面选择对应的 `*-release` 分支。选择版本推进方式和渠道。自定义基础版本填写 X.Y.Z。默认预演，可检查三个 JAR 和更新日志。
+1. 在 Actions 的 Release 页面选择对应的 `*-release` 分支。选择版本推进方式和渠道。自定义基础版本填写 X.Y.Z。默认预演，可检查两个 JAR 和更新日志。
 2. 确认后勾选平台，关闭预演再运行。每次发布都创建 Git 标签，即使只发布到第三方平台。按 Minecraft 版本分别取最新正式标签，缺少正式标签时以 `mod_version` 为基准。同一基础版本的 alpha 和 beta 独立编号。
 3. 部分上传失败时优先重跑失败的任务。补发到遗漏的平台时使用相同提交和渠道，在 retry 中填写完整版本号，例如 `0.0.3-beta.1`，只选尚未发布的平台。
 
@@ -231,7 +230,6 @@ The result-copy task uses lazy task-path dependencies so focused commands such a
 
 ```powershell
 .\gradle.bat :fabric:runClient
-.\gradle.bat :forge:runClient
 .\gradle.bat :neoforge:runClient
 ```
 

@@ -44,4 +44,14 @@ class ClientFavoriteSyncServiceTest {
         assertEquals(50L, ClientFavoriteSyncService.lastRevisionForTesting());
         assertEquals(Set.of(50 % 41), FavoritesManager.getStateService().getFavoriteSlots());
     }
+
+    @Test
+    void consecutiveRespawnsAdvanceWithinTheSameSession() {
+        var id = java.util.UUID.randomUUID();
+        assertTrue(ClientFavoriteSyncService.applyFullSync(0L, Set.of(1)));
+        long first = ServerFavoriteService.onRespawn(id);
+        assertEquals(1L, first);
+        assertTrue(ClientFavoriteSyncService.applyFullSync(first, Set.of(2)));
+        assertTrue(ClientFavoriteSyncService.applyFullSync(ServerFavoriteService.onRespawn(id), Set.of()));
+    }
 }

@@ -14,7 +14,10 @@ loom {
     }
 }
 
+val shared = listOf(":common", ":common-client").map { project(it).sourceSets.main.get().output }
+
 dependencies {
+    shared.forEach { implementation(it) }
     minecraft("com.mojang:minecraft:${property("minecraft_version")}")
     mappings(loom.layered {
         officialMojangMappings()
@@ -25,8 +28,9 @@ dependencies {
 
 }
 
-sourceSets.main {
-    java.srcDirs(project(":common").sourceSets.main.get().java.srcDirs)
+tasks.jar {
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    from(shared)
 }
 
 tasks.processResources {
@@ -34,7 +38,4 @@ tasks.processResources {
     filesMatching("fabric.mod.json") {
         expand("version" to project.version)
     }
-    
-    // 包含 common 模块的资源文件
-    from(project(":common").sourceSets.main.get().resources.srcDirs)
 }

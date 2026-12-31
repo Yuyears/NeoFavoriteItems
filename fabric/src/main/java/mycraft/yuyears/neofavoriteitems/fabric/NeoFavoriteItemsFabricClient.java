@@ -8,7 +8,7 @@ import mycraft.yuyears.neofavoriteitems.NeoFavoriteItemsConstants;
 import mycraft.yuyears.neofavoriteitems.NeoFavoriteItemsMod;
 import mycraft.yuyears.neofavoriteitems.domain.LogicalSlotIndex;
 import mycraft.yuyears.neofavoriteitems.fabric.mixin.KeyMappingAccessor;
-import mycraft.yuyears.neofavoriteitems.PlatformFavoriteSupport;
+import mycraft.yuyears.neofavoriteitems.ClientPlatformSupport;
 import mycraft.yuyears.neofavoriteitems.fabric.render.FabricOverlayRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -27,7 +27,7 @@ public class NeoFavoriteItemsFabricClient implements ClientModInitializer {
     private static boolean lastLoggedBypassLockKeyState;
 
     public static void showSlotToggleMessage(LogicalSlotIndex slot) {
-        PlatformFavoriteSupport.showSlotToggleMessage(slot);
+        ClientPlatformSupport.showSlotToggleMessage(slot);
     }
 
     public static boolean isBypassKeyHeld() {
@@ -74,7 +74,7 @@ public class NeoFavoriteItemsFabricClient implements ClientModInitializer {
         NeoFavoriteItemsMod.getInstance().onClientInitialize();
 
         var client = Minecraft.getInstance();
-        PlatformFavoriteSupport.initializeClient(client.gameDirectory.toPath());
+        ClientPlatformSupport.initializeClient(client.gameDirectory.toPath());
         DebugLogger.debug("Fabric client initialized; config debug enabled");
 
         new FabricOverlayRenderer();
@@ -82,14 +82,14 @@ public class NeoFavoriteItemsFabricClient implements ClientModInitializer {
         registerKeybindings();
         FabricFavoriteNetworking.registerClientReceivers();
         ClientTickEvents.END_CLIENT_TICK.register(client1 -> {
-            PlatformFavoriteSupport.reloadClientConfigIfChanged();
+            ClientPlatformSupport.reloadClientConfigIfChanged();
             while (configUiKey != null && configUiKey.consumeClick()) {
                 NeoFavoriteItemsConfigScreen.open(client1);
             }
             if (client1.player != null) {
                 logKeyStatesIfChanged();
             }
-            PlatformFavoriteSupport.synchronizeClientPersistence(client1, FabricFavoriteNetworking.isServerPresent());
+            ClientPlatformSupport.synchronizeClientPersistence(client1, FabricFavoriteNetworking.isServerPresent());
         });
     }
 

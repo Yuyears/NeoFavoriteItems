@@ -8,6 +8,7 @@ import mycraft.yuyears.neofavoriteitems.DebugLogger;
 import mycraft.yuyears.neofavoriteitems.NeoFavoriteItemsConstants;
 import mycraft.yuyears.neofavoriteitems.NeoFavoriteItemsMod;
 import mycraft.yuyears.neofavoriteitems.PlatformFavoriteSupport;
+import mycraft.yuyears.neofavoriteitems.ClientPlatformSupport;
 import mycraft.yuyears.neofavoriteitems.domain.LogicalSlotIndex;
 import mycraft.yuyears.neofavoriteitems.integration.SlotMappingService;
 import mycraft.yuyears.neofavoriteitems.common.util.ReflectionHelper;
@@ -158,7 +159,7 @@ public class NeoFavoriteItemsNeoForge {
             NeoForgeFavoriteNetworking.configureClient();
             
             var gameDirectory = FMLLoader.getGamePath();
-            PlatformFavoriteSupport.initializeClient(gameDirectory, false);
+            ClientPlatformSupport.initializeClient(gameDirectory, false);
             
             // 初始化Overlay渲染器
             overlayRenderer = new NeoForgeOverlayRenderer();
@@ -179,7 +180,7 @@ public class NeoFavoriteItemsNeoForge {
         @SubscribeEvent
         public void onClientTick(ClientTickEvent.Post event) {
             var minecraft = Minecraft.getInstance();
-            PlatformFavoriteSupport.reloadClientConfigIfChanged();
+            ClientPlatformSupport.reloadClientConfigIfChanged();
             while (configUiKey != null && configUiKey.consumeClick()) {
                 NeoFavoriteItemsConfigScreen.open(minecraft);
             }
@@ -189,11 +190,11 @@ public class NeoFavoriteItemsNeoForge {
             }
 
             NeoForgeLockOperationStateMachine.INSTANCE.tick();
-            PlatformFavoriteSupport.synchronizeClientPersistence(minecraft, NeoForgeFavoriteNetworking.isServerPresent());
+            ClientPlatformSupport.synchronizeClientPersistence(minecraft, NeoForgeFavoriteNetworking.isServerPresent());
         }
 
         public static void showSlotToggleMessage(LogicalSlotIndex slot) {
-            PlatformFavoriteSupport.showSlotToggleMessage(slot);
+            ClientPlatformSupport.showSlotToggleMessage(slot);
         }
 
         public static boolean isBypassKeyHeld() {

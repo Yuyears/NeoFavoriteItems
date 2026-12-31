@@ -22,7 +22,7 @@ plugins {
 
 listOf(
     "common",
+    "common-client",
     "fabric",
-    "forge",
     "neoforge"
 ).forEach { include(it) }

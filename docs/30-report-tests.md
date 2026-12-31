@@ -2,6 +2,20 @@
 
 # 测试报告
 
+## 1.21.1-dev 模块拆分验证
+
+Windows、Java 21、Gradle Wrapper 8.14.4。拆分前从 `907361f` 干净检出，176 项测试通过。三个旧版 JAR 均无重复条目。Forge 旧包的清单只有 Manifest-Version，未据此认定 Mixin 在运行时有效。Forge 1.21.1 按维护者决定归档。
+
+新增回归用例首次运行时，178 项中有两项失败。空槽交换的第二次检查忽略了允许插入配置，重生时归零的同步版本号会被同一会话视作旧数据。修复后 `common` 144 项、`common-client` 34 项全部通过，无跳过。重生测试调用服务端版本逻辑和客户端同步逻辑，未模拟完整网络连接。
+
+在干净目录中运行以下命令。首次下载遇到 TLS 中断，重试后成功。Fabric 和 NeoForge 各产出一个 remap JAR。CI 同时检查核心字节码的客户端引用、重复条目、类与资源完整性、版本、清单和 Mixin 注册。
+
+```powershell
+.\gradlew.bat --no-daemon --no-build-cache :common:test :common-client:test build
+python .github/verify_packages.py
+python -B .github/test_version.py
+```
+
 ## 0.0.2 Delivery Snapshot
 
 - Full build passed for common, Fabric, Forge, and NeoForge.

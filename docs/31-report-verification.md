@@ -2,6 +2,27 @@
 
 # 修复验证报告
 
+## 1.21.1-dev 模块拆分实测
+
+在隔离目录使用 Java 21 和 Loom 开发启动任务。两个专服只绑定 127.0.0.1，使用随机端口。Fabric 报告 Done (5.318s)，NeoForge 报告 Done (5.768s)。两个服均处理了 stop 并写出所有维度。游戏退出后 Architectury 启动器仍驻留，手动结束残留进程导致 Gradle 将两次 runServer 记为失败。这里只确认游戏完成启动、存档，未确认启动器能自行退出。
+
+两个客户端均创建 GUI 图集。NeoForge 初次启动无法读取共享 Mixin 配置，在 loom.mods 注册三个 main 输出后复测通过。开发启动与发布包检查分别进行，未将 remap 包安装到独立发行版服务器。复测时为每次 runClient 或 runServer 单独保存完整控制台日志，运行 `python .github/verify_smoke.py <fabric|neoforge> <client|server> <日志路径>`。
+
+| NeoForge 21.1.224 隔离环境 | 结果 |
+| --- | --- |
+| 无可选模组 | 客户端、专服完成启动 |
+| Pipez 1.2.31，无 Mekanism | 进入单人世界，FilterScreen 的 36 个玩家槽位中心均命中原槽位 |
+| 同上，加入 Mekanism 10.7.20.86 | 同样命中 36/36。打开生存物品栏可见 7 个空槽锁定图层 |
+| 两组共用的包装槽位 | RangedWrapper 从 9 开始，局部槽位 2 解析为玩家槽位 11 |
+| Sophisticated Core 1.4.25、Backpacks 3.25.41、Storage 1.5.39 | 两组均加载。另在有 Mekanism 时初始化 BackpackScreen 和 StorageScreen，玩家槽位各命中 36/36。新版组合要求 NeoForge 21.1.229 以上 |
+| Beyond Dimensions 0.9.1 | 两组均加载。另在有 Mekanism 时初始化 DimensionsNetMenu 对应的 StorageScreen，玩家槽位命中 36/36。日志另有可选联动物品的战利品表解析错误 |
+
+Pipez 测试在临时检出中创建真实 FilterContainer 和 FilterScreen，使用当前玩家库存逐格调用 findLockOperationSlot。未连接实际管道，未提交过滤规则。测试代码未进入发布包。另一个隔离世界在玩家加入后初始化 520 × 340 的终端、背包和木桶界面。依次检查每个活动玩家槽位的中心坐标，要求返回同一个 Slot 实例。该测试覆盖自定义槽位查找，不覆盖鼠标事件分发、实际物品转移、连续拖动或图层像素位置。
+
+源码复核与运行用包分开记录。Pipez 1.21.1 分支 91a01de，Beyond Dimensions 1.21.1 分支 fd9e140e，Mekanism 1.21.x 分支 bc6b1f0458。精妙系列 1.21.x 分支的 Core 9c02590、Backpacks b4d6695、Storage ee59b77 仍使用 StorageScreenBase 和 getInventorySlotsSize，未将旧版实测结果外推至新版。
+
+## 历史记录
+
 Date: 2026-08-16
 
 日期：2026-08-16
