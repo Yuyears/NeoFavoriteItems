@@ -14,7 +14,19 @@ configurations.configureEach {
     exclude(group = "net.fabricmc.fabric-api")
 }
 
+val shared = listOf(":common", ":common-client").map { project(it).sourceSets.main.get().output }
+
+// NeoForge discovers development mod roots separately from the runtime classpath.
+loom.mods {
+    create("neo_favorite_items") {
+        sourceSet(sourceSets.main.get())
+        sourceSet("main", ":common")
+        sourceSet("main", ":common-client")
+    }
+}
+
 dependencies {
+    shared.forEach { implementation(it) }
     minecraft("com.mojang:minecraft:${property("minecraft_version")}")
     mappings(loom.layered {
         officialMojangMappings()
@@ -24,8 +36,9 @@ dependencies {
     compileOnly("net.fabricmc:fabric-loader:${property("fabric_loader_version")}")
 }
 
-sourceSets.main {
-    java.srcDirs(project(":common").sourceSets.main.get().java.srcDirs)
+tasks.jar {
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    from(shared)
 }
 
 tasks.processResources {
@@ -33,9 +46,6 @@ tasks.processResources {
     filesMatching("META-INF/neoforge.mods.toml") {
         expand("version" to project.version)
     }
-    
-    // 包含 common 模块的资源文件
-    from(project(":common").sourceSets.main.get().resources.srcDirs)
 }
 
 // 设置 Java 编译编码为 UTF-8，避免中文注释乱码

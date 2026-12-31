@@ -10,10 +10,12 @@ Last updated: 2026-09-06
 
 ## 版本计划
 
-- Current baseline: Minecraft `1.21.1`, Java `21`, three loaders.
-- 当前基线：Minecraft `1.21.1`、Java `21`、Fabric/Forge/NeoForge。
-- Migration branches: `mc/1.20.1`, `mc/1.21.1`, `mc/26.1.2`.
-- 移植分支：`mc/1.20.1`、`mc/1.21.1`、`mc/26.1.2`。
+- Minecraft 1.21.1 (Java 21) supports Fabric and NeoForge. Forge 1.21.1 is archived at `907361f`.
+- 当前维护 `1.21.1-dev` 和 `1.21.1-release`。Forge 1.21.1 停止维护，历史版本保留。
+- Next port is 1.20.1. Check the branch, switch to `1.20.1-dev`, merge recent `1.21.1-dev` work, then port. Publish from `1.20.1-release`.
+- 下一目标为 1.20.1。先核对分支，切到 `1.20.1-dev` 后合入近期改动，再开始移植。
+- Defer 26.x (`26.1-dev`, `26.1-release`) pending dependency checks. Defer 1.12.x until version, scope, Java baseline and owner are confirmed.
+- 26.x 等待依赖确认。1.12.x 暂缓，需先确定具体版本、功能范围、Java 基线和维护人。
 - Each branch owns mappings, loader versions, Mixin signatures, and resources.
 - 每个分支独立维护映射、加载器版本、Mixin 签名和资源。
 - Port pure rules and tests first; port version-sensitive adapters separately.
@@ -24,27 +26,19 @@ Last updated: 2026-09-06
 ## 产物命名
 
 ```text
-neo_favorite_items-<minecraft>-<loader>-<channel>-<modVersion>-<build>.jar
+neo_favorite_items-<minecraft>-<loader>-<modVersion>.jar
 ```
-
-Example: `neo_favorite_items-1.21.1-neoforge-release-0.0.2-build1.jar`.
-
-Build number and channel come from CI or explicit Gradle properties. Gradle must not rewrite `gradle.properties`.
-
-构建号和渠道由 CI 或显式 Gradle 参数提供。Gradle 不得回写 `gradle.properties`。
 
 ## P0: Release And Porting
 
 ## P0：发布与版本移植
 
-- [ ] Port and compile all three loaders on `mc/1.20.1`.
-- [ ] 在 `mc/1.20.1` 编译三个加载器。
-- [ ] Port and compile all three loaders on `mc/26.1.2` after availability is confirmed.
-- [ ] 在确认依赖可用后，于 `mc/26.1.2` 编译三个加载器。
-- [ ] Run Fabric and Forge multiplayer matrix: client-only, server-only, both sides.
-- [ ] 实测 Fabric、Forge 多人矩阵：仅客户端、仅服务端、双端安装。
-- [ ] Validate Mouse Tweaks drag-click lock toggling on all three loaders.
-- [ ] 实测三个加载器的 Mouse Tweaks 拖动点击锁定。
+- [ ] Port and compile on `1.20.1-dev` after confirming loader support for that version.
+- [ ] 确认 1.20.1 加载器范围后，在 `1.20.1-dev` 移植并编译。
+- [ ] Run Fabric and NeoForge multiplayer matrix: client-only, server-only, both sides.
+- [ ] 实测 Fabric、NeoForge 多人矩阵：仅客户端、仅服务端、双端安装。
+- [ ] Validate Mouse Tweaks drag-click lock toggling on both supported loaders.
+- [ ] 实测两个受支持加载器的 Mouse Tweaks 拖动点击锁定。
 - [ ] Implement and validate Mouse Tweaks' public custom-screen interface for Beyond Dimensions storage screens, without depending on Mouse Tweaks private state.
 - [ ] 为 Beyond Dimensions 存储界面实现并验证 Mouse Tweaks 公开自定义界面接口，不依赖 Mouse Tweaks 私有状态。
 - [ ] Confirm the Industrial Foregoing filter-coordinate defect against the reported screen, prepare an upstream issue, and leave its repository unchanged.
@@ -72,8 +66,8 @@ Completed private runtime validation: Quark sorting/hotbar changer, Inventory Tw
 - [ ] 增加非法槽位、revision 和玩家上下文网络测试。
 - [ ] Define bypass-key semantics for complex moves and test `FOLLOW_ITEM`/`STAY_AT_POSITION`.
 - [ ] 明确复杂移动旁路键语义并测试 `FOLLOW_ITEM`/`STAY_AT_POSITION`。
-- [ ] Add three-loader resource and Mixin configuration inventory checks in CI.
-- [ ] 在 CI 增加三加载器资源和 Mixin 配置清单校验。
+- [x] Check resources and Mixin registration for both loaders in CI.
+- [x] 在 CI 增加双加载器资源和 Mixin 配置清单校验。
 
 ## P2: Maintenance And UX
 

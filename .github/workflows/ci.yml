@@ -53,19 +53,18 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.14.4'
       - name: Test and build all loaders
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           for ($attempt = 1; $attempt -le 3; $attempt++) {
-            gradle --no-daemon --no-build-cache "-Pmod_version=$env:VERSION" :common:test build
+            .\gradlew.bat --no-daemon --no-build-cache "-Pmod_version=$env:VERSION" :common:test :common-client:test build
             if ($LASTEXITCODE -eq 0) { break }
             if ($attempt -eq 3) { exit $LASTEXITCODE }
             Start-Sleep -Seconds (30 * $attempt)
           }
-          if ((Get-ChildItem build/result/*.jar).Count -ne 3) { throw 'Expected three loader jars' }
+          python .github/verify_packages.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (Test-Path build/notes.md) { Copy-Item build/notes.md build/result/ }
       - uses: actions/upload-artifact@v4
         with:
