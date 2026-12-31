@@ -4,11 +4,11 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.BiPredicate;
 
-final class ItemLockTransfer {
+public final class ItemLockTransfer {
     private ItemLockTransfer() {}
 
     // The final entry represents the cursor, never a persistent inventory index.
-    static Set<Integer> resolve(Set<Integer> locks, int[] before, int[] after,
+    public static Set<Integer> resolve(Set<Integer> locks, int[] before, int[] after,
                                 BiPredicate<Integer, Integer> sameItem, boolean split) {
         Set<Integer> result = new HashSet<>();
         for (int source : locks) {

@@ -71,7 +71,7 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           for ($attempt = 1; $attempt -le 3; $attempt++) {
-            .\gradlew.bat --no-daemon --no-build-cache "-Pmod_version=$env:VERSION" :common:test :common-client:test build
+            .\gradlew.bat --no-daemon --no-build-cache "-Pmod_version=$env:VERSION" build
             if ($LASTEXITCODE -eq 0) { break }
             if ($attempt -eq 3) { exit $LASTEXITCODE }
             Start-Sleep -Seconds (30 * $attempt)

@@ -18,7 +18,7 @@ if not exist "%GRADLE_CMD%" (
 )
 
 if "%~1"=="" (
-    call "%GRADLE_CMD%" -g "%GRADLE_USER_HOME%" --configure-on-demand --no-daemon --no-build-cache :common:compileJava :fabric:compileJava :neoforge:compileJava
+    call "%GRADLE_CMD%" -g "%GRADLE_USER_HOME%" --configure-on-demand --no-daemon --no-build-cache build
 ) else (
     call "%GRADLE_CMD%" -g "%GRADLE_USER_HOME%" --configure-on-demand --no-daemon --no-build-cache %*
 )

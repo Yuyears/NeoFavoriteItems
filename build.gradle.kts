@@ -1,70 +1,79 @@
-plugins {
-    java
-    idea
-    eclipse
-    id("dev.architectury.loom") version "1.13.469" apply false
-    id("architectury-plugin") version "3.4.162" apply false
+plugins { java }
+
+group = property("maven_group")!!
+version = property("mod_version")!!
+val mc = property("minecraft_version")
+val modVersion = "$mc-$version"
+val libraries = layout.buildDirectory.dir("112lib")
+val dependencies112 = file("legacy/tools/dependencies.txt").readLines().map {
+    libraries.get().file(it.split(" ")[1])
+}
+val prepareApi by tasks.registering(Exec::class) {
+    inputs.dir("legacy/tools")
+    outputs.file("build/api112.jar")
+    outputs.files(dependencies112)
+    commandLine("python", "legacy/tools/prepare.py")
 }
 
-allprojects {
-    apply(plugin = "java")
-    apply(plugin = "idea")
-    apply(plugin = "eclipse")
-
-    group = property("maven_group") as String
-    version = property("mod_version") as String
-
-    repositories {
-        mavenCentral()
-        maven("https://maven.architectury.dev/")
-        maven("https://maven.fabricmc.net/")
-        maven("https://maven.minecraftforge.net/")
-        maven("https://maven.neoforged.net/releases/")
-    }
-
-    java {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-
-    tasks.withType<JavaCompile>().configureEach {
-        options.encoding = "UTF-8"
-        options.release.set(21)
-    }
-
-    tasks.withType<AbstractArchiveTask>().configureEach {
-        if (project.name in setOf("fabric", "neoforge")) {
-            archiveFileName.set("${rootProject.property("archives_base_name")}-${rootProject.property("minecraft_version")}-${project.name}-${project.version}.jar")
+val generateVersion by tasks.registering {
+    inputs.property("version", modVersion)
+    val output = layout.buildDirectory.file("generated/version/ModVersion.java")
+    outputs.file(output)
+    doLast {
+        require(modVersion.matches(Regex("[0-9A-Za-z.+_-]+")))
+        output.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText("package mycraft.yuyears.neofavoriteitems.legacy;\n" +
+                "final class ModVersion { static final String VALUE = \"$modVersion\"; }\n")
         }
     }
-
 }
 
-val loaderProjectNames = listOf("fabric", "neoforge")
-val copyLoaderJarsToResult = tasks.register<Copy>("copyLoaderJarsToResult") {
-    group = "build"
-    description = "Copies Fabric and NeoForge release jars into build/result."
+sourceSets.main {
+    java.setSrcDirs(listOf("legacy/src/main/java", "build/generated/version"))
+    resources.setSrcDirs(listOf("legacy/src/main/resources"))
+}
+sourceSets.test { java.setSrcDirs(listOf("legacy/src/test/java")) }
 
-    dependsOn(loaderProjectNames.map { ":$it:remapJar" })
+dependencies {
+    compileOnly(files("build/api112.jar"))
+    testImplementation(files(libraries.get().file("netty-all-4.1.9.Final.jar")))
+    compileOnly(files(dependencies112.filterNot {
+        it.asFile.name in setOf("client.jar", "forge.jar", "asm-9.7.1.jar", "asm-commons-9.7.1.jar")
+    }))
+}
+
+tasks.compileJava {
+    dependsOn(prepareApi, generateVersion)
+    source("common/src/main/java/mycraft/yuyears/neofavoriteitems/application/ItemLockTransfer.java")
+}
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(8)
+    options.encoding = "UTF-8"
+    options.compilerArgs.addAll(listOf("-proc:none", "-Xlint:-options"))
+}
+
+tasks.processResources {
+    inputs.property("version", modVersion)
+    filesMatching("mcmod.info") { expand("version" to modVersion) }
+    from("LICENSE")
+}
+
+tasks.jar {
+    archiveFileName.set("${project.property("archives_base_name")}-$mc-forge-$version.jar")
+    manifest.attributes(
+        "FMLCorePlugin" to "mycraft.yuyears.neofavoriteitems.bootstrap.Loading",
+        "FMLCorePluginContainsFMLMod" to "true"
+    )
+}
+val packageMod by tasks.registering(Sync::class) {
+    from(tasks.jar)
     into(layout.buildDirectory.dir("result"))
-
-    doFirst {
-        delete(layout.buildDirectory.dir("result"))
-    }
-
-    loaderProjectNames.forEach { loaderName ->
-        from(project(":$loaderName").layout.buildDirectory.dir("libs")) {
-            include("${rootProject.property("archives_base_name")}-${rootProject.property("minecraft_version")}-$loaderName-${rootProject.version}.jar")
-        }
-    }
 }
-
-tasks.named("build") {
-    dependsOn(copyLoaderJarsToResult)
+val checkRules by tasks.registering(JavaExec::class) {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("LegacyRulesCheck")
+    enableAssertions = true
 }
-
-gradle.projectsEvaluated {
-    loaderProjectNames.forEach { loaderName ->
-        project(":$loaderName").tasks.findByName("remapJar")?.finalizedBy(copyLoaderJarsToResult)
-    }
-}
+tasks.check { dependsOn(checkRules) }
+tasks.build { dependsOn(packageMod) }

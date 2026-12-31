@@ -70,6 +70,5 @@ if __name__ == "__main__":
         Path("build/notes.md").write_text(notes + "\n", encoding="utf-8")
         with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
             print(f"## {tag}\n", file=summary)
-            for loader in ("fabric", "neoforge"):
-                print(f"- {props['archives_base_name']}-{mc}-{loader}-{version}.jar", file=summary)
+            print(f"- {props['archives_base_name']}-{mc}-forge-{version}.jar", file=summary)
             print("\n### Changes\n\n" + notes, file=summary)

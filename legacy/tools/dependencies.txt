@@ -1,0 +1,13 @@
+8cadd43ac5eb6d09de05faecca38b917a040bb9139c7edeb4cc81c740b713281 asm-9.7.1.jar https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.7.1/asm-9.7.1.jar
+7fbffbc1db3422e2101689fd88df8384b15817b52b9b2b267b9f6d2511dc198d asm-all-5.2.jar https://repo.maven.apache.org/maven2/org/ow2/asm/asm-all/5.2/asm-all-5.2.jar
+9a579b54d292ad9be171d4313fd4739c635592c2b5ac3a459bbd1049cddec6a0 asm-commons-9.7.1.jar https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.7.1/asm-commons-9.7.1.jar
+c8a095123be93c59d4ac29e4a0616495b3d479ac65913cb719a81ee583e9dfcd authlib-1.5.25.jar https://libraries.minecraft.net/com/mojang/authlib/1.5.25/authlib-1.5.25.jar
+8ada07da5ee77dad3527bd7278fbd05ee1fc8a597813b216a871a2d7d64cc64f client.jar https://piston-data.mojang.com/v1/objects/0f275bc1547d01fa5f56ba34bdc87d981ee12daf/client.jar
+8ac96fc686512d777fca85e144f196cd7cfe0c0aec23127229497d1a38ff651c commons-lang3-3.5.jar https://libraries.minecraft.net/org/apache/commons/commons-lang3/3.5/commons-lang3-3.5.jar
+cd3fbf85d7ca744507fd6a37a41b90122d43e616a4f8962332b1b658655e8a64 forge.jar https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2860/forge-1.12.2-14.23.5.2860-universal.jar
+c6221763bd79c4f1c3dc7f750b5f29a0bb38b367b81314c4f71896e340c40825 gson-2.8.0.jar https://libraries.minecraft.net/com/google/code/gson/gson/2.8.0/gson-2.8.0.jar
+972139718abc8a4893fa78cba8cf7b2c903f35c97aaf44fa3031b0669948b480 guava-21.0.jar https://libraries.minecraft.net/com/google/guava/guava/21.0/guava-21.0.jar
+57f402b626d16cc2705bf2a37add7adbb074f0ca3b3102fa6e23aa303dae682f launchwrapper-1.12.jar https://libraries.minecraft.net/net/minecraft/launchwrapper/1.12/launchwrapper-1.12.jar
+1205ab764b1326f7d96d99baa4a4e12614599bf3d735790947748ee116511fa2 log4j-api-2.8.1.jar https://libraries.minecraft.net/org/apache/logging/log4j/log4j-api/2.8.1/log4j-api-2.8.1.jar
+833e721817f70d1445eec13d8ce5a86e12af70efac5014356302e2bbc68b3fe2 lwjgl-2.9.4-nightly-20150209.jar https://libraries.minecraft.net/org/lwjgl/lwjgl/lwjgl/2.9.4-nightly-20150209/lwjgl-2.9.4-nightly-20150209.jar
+fd5ad66cdd0a496d281b26c699f4511da7c3f95083659ebb7bae22dab876581a netty-all-4.1.9.Final.jar https://libraries.minecraft.net/io/netty/netty-all/4.1.9.Final/netty-all-4.1.9.Final.jar
