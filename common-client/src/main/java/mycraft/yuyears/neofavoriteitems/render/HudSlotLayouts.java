@@ -48,7 +48,7 @@ public final class HudSlotLayouts {
         @Override
         public boolean collect(Player player, int width, int height, Consumer<SlotRenderTarget> sink) {
             if (isModLoaded("hotbaaaar")) {
-                int bars = Math.clamp(width / 182, 1, 4);
+                int bars = net.minecraft.util.Mth.clamp(width / 182, 1, 4);
                 int x0 = width / 2 - bars * 91;
                 for (int slot = 0; slot < bars * 9; slot++) {
                     accept(player, sink, slot, x0 + slot * 20 + 3 + slot / 9 * 2, height - 19);
@@ -98,7 +98,7 @@ public final class HudSlotLayouts {
         private static void collectNeoForgeQuad(Player player, int width, int height,
                                                 Consumer<SlotRenderTarget> sink) {
             int rows = invokeStaticInt("com.kharkivproject.quadhotbar.client.QuadHotbarClientEvents", "getRows", 1);
-            rows = Math.clamp(rows, 1, 4);
+            rows = net.minecraft.util.Mth.clamp(rows, 1, 4);
             for (int row = 0; row < rows; row++) {
                 int[] position = neoForgeQuadPosition(row, rows, width, height);
                 for (int column = 0; column < 9; column++) {

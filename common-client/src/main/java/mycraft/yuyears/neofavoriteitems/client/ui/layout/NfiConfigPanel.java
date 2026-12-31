@@ -59,7 +59,7 @@ public final class NfiConfigPanel {
     }
 
     public NfiConfigSection beginSection(Component title) {
-        String prefix = sectionStack.isEmpty() ? "" : sectionStack.getLast().stableKey() + ".";
+        String prefix = sectionStack.isEmpty() ? "" : sectionStack.get(sectionStack.size() - 1).stableKey() + ".";
         return beginSection(title, prefix + title.getString());
     }
 
@@ -76,7 +76,7 @@ public final class NfiConfigPanel {
             sections.add(section);
             rootNodes.add(section);
         }
-        else sectionStack.getLast().addSection(section);
+        else sectionStack.get(sectionStack.size() - 1).addSection(section);
         sectionStack.add(section);
         reflow();
         return activeSection;
@@ -119,8 +119,8 @@ public final class NfiConfigPanel {
     }
 
     public void endSection() {
-        if (!sectionStack.isEmpty()) sectionStack.removeLast();
-        activeSection = sectionStack.isEmpty() ? null : sectionStack.getLast();
+        if (!sectionStack.isEmpty()) sectionStack.remove(sectionStack.size() - 1);
+        activeSection = sectionStack.isEmpty() ? null : sectionStack.get(sectionStack.size() - 1);
     }
     public List<net.minecraft.client.gui.components.AbstractWidget> sectionHeaders() {
         List<net.minecraft.client.gui.components.AbstractWidget> result = new ArrayList<>();
@@ -184,7 +184,7 @@ public final class NfiConfigPanel {
         if (rows.isEmpty() || mouseX < group.x() || mouseX >= group.x() + width
             || mouseY < baseY || (viewportHeight != Integer.MAX_VALUE && mouseY >= baseY + viewportHeight)
             || maxScroll() == 0) return false;
-        scrollOffset = Math.clamp(scrollOffset + (delta < 0 ? ROW_HEIGHT : -ROW_HEIGHT), 0, maxScroll());
+        scrollOffset = net.minecraft.util.Mth.clamp(scrollOffset + (delta < 0 ? ROW_HEIGHT : -ROW_HEIGHT), 0, maxScroll());
         applyScroll();
         return true;
     }

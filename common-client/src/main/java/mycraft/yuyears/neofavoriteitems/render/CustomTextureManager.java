@@ -172,7 +172,7 @@ public final class CustomTextureManager implements AutoCloseable {
     private static ResourceLocation locationFor(String id) {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(id.getBytes(StandardCharsets.UTF_8));
-            return ResourceLocation.fromNamespaceAndPath(
+            return new ResourceLocation(
                 NeoFavoriteItemsMod.MOD_ID,
                 "dynamic/custom/" + HexFormat.of().formatHex(hash)
             );

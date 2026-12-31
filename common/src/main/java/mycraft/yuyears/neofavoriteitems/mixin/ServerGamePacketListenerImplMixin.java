@@ -42,7 +42,7 @@ public abstract class ServerGamePacketListenerImplMixin {
 
     @Inject(method = "handleSetCreativeModeSlot", at = @At("HEAD"), cancellable = true)
     private void neoFavoriteItems$guardCreativeSlotSet(ServerboundSetCreativeModeSlotPacket packet, CallbackInfo ci) {
-        if (ServerFavoriteService.shouldCancelCreativeSlotSet(player, packet.slotNum(), packet.itemStack())) {
+        if (ServerFavoriteService.shouldCancelCreativeSlotSet(player, packet.getSlotNum(), packet.getItem())) {
             ci.cancel();
         }
     }

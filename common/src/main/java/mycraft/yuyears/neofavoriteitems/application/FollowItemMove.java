@@ -55,7 +55,7 @@ public final class FollowItemMove {
             counts[i] = stack(i).getCount();
         }
         var next = ItemLockTransfer.resolve(locks, oldCounts, counts,
-            (from, to) -> ItemStack.isSameItemSameComponents(before[from], stack(to)),
+            (from, to) -> ItemStack.isSameItemSameTags(before[from], stack(to)),
             ConfigManager.getInstance().getConfig().slotBehavior.lockSplitStacks);
         boolean carried = next.remove(CURSOR);
         boolean wasCarried = locks.remove(CURSOR);

@@ -5,6 +5,8 @@ on:
   pull_request:
   workflow_call:
     inputs:
+      target:
+        type: string
       bump:
         type: string
       channel:
@@ -14,6 +16,8 @@ on:
       retry:
         type: string
     outputs:
+      sha:
+        value: ${{ jobs.build.outputs.sha }}
       version:
         value: ${{ jobs.build.outputs.version }}
       tag:
@@ -28,30 +32,39 @@ jobs:
   build:
     runs-on: windows-latest
     outputs:
+      sha: ${{ steps.checkout.outputs.commit }}
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
       mc: ${{ steps.meta.outputs.mc }}
     steps:
-      - uses: actions/checkout@v5
+      - id: checkout
+        uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.target && format('refs/heads/{0}-release', inputs.target) || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - id: meta
         name: Select version and preview changes
         env:
+          TARGET: ${{ inputs.target }}
           BUMP: ${{ inputs.bump }}
           CHANNEL: ${{ inputs.channel }}
           CUSTOM: ${{ inputs.custom }}
           RETRY: ${{ inputs.retry }}
           PYTHONUTF8: '1'
         run: |
+          if ($env:TARGET -and ((Get-Content gradle.properties) -notcontains "minecraft_version=$env:TARGET")) {
+            throw "Minecraft version mismatch on $env:TARGET-release"
+          }
           python -B .github/test_version.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python .github/version.py
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: |
+            17
+            21
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and build all loaders
         env:

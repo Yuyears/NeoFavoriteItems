@@ -10,7 +10,7 @@ def check(condition, message):
         raise SystemExit(message)
 
 
-modules = ("common", "common-client", "fabric", "neoforge")
+modules = ("common", "common-client", "fabric", "forge")
 owners = {}
 for module in modules:
     root = Path(module, "build/classes/java/main")
@@ -24,6 +24,7 @@ for module in modules:
 for name, module in owners.items():
     path = Path(module, "build/classes/java/main", name.decode() + ".class")
     data = path.read_bytes()
+    check(int.from_bytes(data[6:8], "big") == 61, f"Expected Java 17 bytecode in {path}")
     if module == "common":
         for prefix in (b"net/minecraft/client/", b"com/mojang/blaze3d/", b"org/lwjgl/"):
             check(prefix not in data, f"{path} references {prefix!r}")
@@ -35,7 +36,7 @@ for name, module in owners.items():
 
 jars = list(Path("build/result").glob("*.jar"))
 check(len(jars) == 2, f"Unexpected release set {jars}")
-for loader in ("fabric", "neoforge"):
+for loader in ("fabric", "forge"):
     jar, = (p for p in jars if f"-{loader}-" in p.name)
     with ZipFile(jar) as archive:
         names = set(archive.namelist())
@@ -47,15 +48,19 @@ for loader in ("fabric", "neoforge"):
             version = meta["version"]
             check(meta["id"] == "neo_favorite_items", jar)
         else:
-            meta = archive.read("META-INF/neoforge.mods.toml").decode()
-            configs = re.findall(r'\[\[mixins\]\]\s*config\s*=\s*"([^"]+)"', meta)
+            pack = json.loads(archive.read("pack.mcmeta"))["pack"]
+            check(pack.get("pack_format") == 15 and pack.get("description"), f"Invalid Forge pack metadata in {jar}")
+            meta = archive.read("META-INF/mods.toml").decode()
+            manifest = archive.read("META-INF/MANIFEST.MF").decode().replace("\r\n ", "")
+            configs = re.search(r"^MixinConfigs: (.+)$", manifest, re.M)[1].strip().split(",")
             version = re.search(r'^version="([^"]+)"', meta, re.M)[1]
             check('modId="neo_favorite_items"' in meta, jar)
-        check(jar.name.endswith(f"-{loader}-{version}.jar"), f"Bad version in {jar}")
+        check(jar.name == f"neo_favorite_items-1.20.1-{loader}-{version}.jar", f"Bad version in {jar}")
         packaged = sorted(n for n in names if n.endswith(".mixins.json"))
         check(sorted(configs) == packaged and len(configs) == 3, f"Mixin registration mismatch in {jar}")
         for name in configs:
             config = json.loads(archive.read(name))
+            check(config["compatibilityLevel"] == "JAVA_17", f"Unexpected Java level in {name}")
             for side in ("mixins", "client", "server"):
                 for mixin in config.get(side, []):
                     entry = (config["package"] + "." + mixin).replace(".", "/") + ".class"

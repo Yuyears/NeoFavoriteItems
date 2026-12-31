@@ -20,8 +20,8 @@ public final class ClientInteractionFeedback {
         BuiltInRegistries.SOUND_EVENT.getOptional(id).ifPresent(sound ->
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
                 sound,
-                Math.clamp(feedback.feedbackPitch, 0.0f, 2.0f),
-                Math.clamp(feedback.feedbackVolume, 0.0f, 1.0f)
+                net.minecraft.util.Mth.clamp(feedback.feedbackPitch, 0.0f, 2.0f),
+                net.minecraft.util.Mth.clamp(feedback.feedbackVolume, 0.0f, 1.0f)
             ))
         );
     }

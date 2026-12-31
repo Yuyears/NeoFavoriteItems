@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Shared canvas drawings. Each shape has one immutable cached instance. */
 public final class NfiCanvases {
     private static final int PLAY_SIZE = 9;
-    private static final ResourceLocation DROPDOWN_TEXTURE = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation DROPDOWN_TEXTURE = new ResourceLocation(
         "neo_favorite_items", "textures/dropdown.png");
     public static final NfiCanvas PLAY = NfiCanvas.cached("play", NfiCanvases::drawPlay);
     public static final NfiCanvas DROPDOWN = NfiCanvas.cached("dropdown", NfiCanvases::drawDropdown);
@@ -30,11 +30,12 @@ public final class NfiCanvases {
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         var matrix = graphics.pose().last().pose();
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-        buffer.addVertex(matrix, left, top, 0.0f).setColor(color);
-        buffer.addVertex(matrix, left, bottom, 0.0f).setColor(color);
-        buffer.addVertex(matrix, pointX, pointY, 0.0f).setColor(color);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        var buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        buffer.vertex(matrix, left, top, 0.0f).color(color).endVertex();
+        buffer.vertex(matrix, left, bottom, 0.0f).color(color).endVertex();
+        buffer.vertex(matrix, pointX, pointY, 0.0f).color(color).endVertex();
+        BufferUploader.drawWithShader(buffer.end());
     }
 
     private static void drawDropdown(net.minecraft.client.gui.GuiGraphics graphics,

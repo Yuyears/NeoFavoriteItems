@@ -88,13 +88,6 @@ public abstract class SlotMixin {
         }
     }
 
-    @Inject(method = "setByPlayer(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V", at = @At("HEAD"), cancellable = true)
-    private void neoFavoriteItems$guardLockedSlotSetByPlayerWithPrevious(ItemStack stack, ItemStack previousStack, CallbackInfo ci) {
-        if (shouldPreventSlotWrite(stack)) {
-            ci.cancel();
-        }
-    }
-
     private boolean shouldPreventSlotRemoval() {
         return container instanceof Inventory inventory
             && ServerFavoriteService.shouldPreventInventoryRemove(inventory, ((Slot) (Object) this).getContainerSlot());

@@ -64,13 +64,16 @@ public abstract class AbstractContainerMenuMixin {
         method = "moveItemStackTo",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/inventory/Slot;getMaxStackSize(Lnet/minecraft/world/item/ItemStack;)I",
+            target = "Lnet/minecraft/world/inventory/Slot;getItem()Lnet/minecraft/world/item/ItemStack;",
             ordinal = 0
         )
     )
-    private int neoFavoriteItems$skipLockedOccupiedMergeTarget(Slot slot, ItemStack incomingStack) {
+    private ItemStack neoFavoriteItems$skipLockedOccupiedMergeTarget(
+        Slot slot, ItemStack incomingStack, int start, int end, boolean reverse
+    ) {
+        // Only the first loop checks occupied targets. The empty-slot loop still uses mayPlace.
         return ServerFavoriteService.shouldPreventInPlaceSlotMerge(slot, incomingStack)
-            ? slot.getItem().getCount()
-            : slot.getMaxStackSize(incomingStack);
+            ? ItemStack.EMPTY
+            : slot.getItem();
     }
 }

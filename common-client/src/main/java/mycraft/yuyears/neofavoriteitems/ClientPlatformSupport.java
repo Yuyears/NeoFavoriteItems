@@ -50,7 +50,7 @@ public final class ClientPlatformSupport {
         if (Minecraft.getInstance().gameDirectory != null) root = Minecraft.getInstance().gameDirectory.toPath();
         if (root == null) return;
         Path directory = root.resolve(NeoFavoriteItemsConstants.CUSTOM_ASSETS_DIRECTORY);
-        try { java.nio.file.Files.createDirectories(directory); Util.getPlatform().openPath(directory); }
+        try { java.nio.file.Files.createDirectories(directory); Util.getPlatform().openFile(directory.toFile()); }
         catch (java.io.IOException | RuntimeException exception) { DebugLogger.warn("Failed to open custom assets directory: {}", exception.getMessage()); }
     }
 
@@ -173,7 +173,7 @@ public final class ClientPlatformSupport {
     private static ClientStorageTarget resolveClientStorageTarget(Minecraft minecraft) {
         if (minecraft.level != null && minecraft.getSingleplayerServer() != null) {
             return new ClientStorageTarget(
-                minecraft.getSingleplayerServer().getServerDirectory(),
+                minecraft.getSingleplayerServer().getServerDirectory().toPath(),
                 NeoFavoriteItemsConstants.DEFAULT_SERVER_DIRECTORY
             );
         }

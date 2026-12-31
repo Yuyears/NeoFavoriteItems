@@ -9,6 +9,14 @@ architectury {
 }
 
 loom {
+    mods {
+        create("neo_favorite_items") {
+            sourceSet(sourceSets.main.get())
+            sourceSet("main", ":common")
+            sourceSet("main", ":common-client")
+        }
+    }
+
     mixin {
         useLegacyMixinAp.set(false)
     }

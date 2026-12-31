@@ -91,6 +91,6 @@ public final class OverlayTextureCatalog {
     }
 
     private static ResourceLocation texture(String filename) {
-        return ResourceLocation.fromNamespaceAndPath(NeoFavoriteItemsMod.MOD_ID, "textures/" + filename + ".png");
+        return new ResourceLocation(NeoFavoriteItemsMod.MOD_ID, "textures/" + filename + ".png");
     }
 }

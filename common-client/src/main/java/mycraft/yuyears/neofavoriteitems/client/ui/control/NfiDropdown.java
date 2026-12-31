@@ -180,7 +180,7 @@ public final class NfiDropdown<T> {
         if (!open || !isInsidePopup(mouseX, mouseY)) return false;
         int maximum = maximumScroll();
         if (maximum <= 0) return true;
-        firstVisible = Math.clamp(firstVisible + (delta < 0 ? 1 : -1), 0, maximum);
+        firstVisible = net.minecraft.util.Mth.clamp(firstVisible + (delta < 0 ? 1 : -1), 0, maximum);
         updateVisibleWindow();
         refreshOptions();
         return true;
@@ -192,7 +192,7 @@ public final class NfiDropdown<T> {
             int maximum = maximumScroll();
             int top = popupTop();
             int trackHeight = popupHeight();
-            firstVisible = Math.clamp(
+            firstVisible = net.minecraft.util.Mth.clamp(
                 (int) Math.round((mouseY - top) / trackHeight * maximum),
                 0,
                 maximum
@@ -221,7 +221,7 @@ public final class NfiDropdown<T> {
         }
         int selected = Math.max(0, values.indexOf(binding.get()));
         if ((keyCode == 264 || keyCode == 265) && !values.isEmpty()) {
-            selected = Math.clamp(selected + (keyCode == 264 ? 1 : -1), 0, values.size() - 1);
+            selected = net.minecraft.util.Mth.clamp(selected + (keyCode == 264 ? 1 : -1), 0, values.size() - 1);
             binding.set(values.get(selected));
             reveal(selected);
             syncFromBinding();
@@ -346,7 +346,7 @@ public final class NfiDropdown<T> {
     }
 
     private void updateVisibleWindow() {
-        firstVisible = Math.clamp(firstVisible, 0, maximumScroll());
+        firstVisible = net.minecraft.util.Mth.clamp(firstVisible, 0, maximumScroll());
         showEndMessage = hasEndRow() && firstVisible + popupRowCapacity > values.size();
         int optionCapacity = popupRowCapacity - (showEndMessage ? 1 : 0);
         visibleRows = Math.min(optionButtons.size(), Math.min(

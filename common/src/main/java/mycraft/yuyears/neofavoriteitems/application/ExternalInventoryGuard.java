@@ -54,7 +54,7 @@ public final class ExternalInventoryGuard {
 
     private static boolean canReceive(Slot slot, ItemStack incoming) {
         ItemStack current = slot.getItem();
-        return current.isEmpty() || ItemStack.isSameItemSameComponents(current, incoming)
+        return current.isEmpty() || ItemStack.isSameItemSameTags(current, incoming)
             && current.getCount() < slot.getMaxStackSize(current);
     }
 }

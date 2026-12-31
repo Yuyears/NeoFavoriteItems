@@ -70,8 +70,8 @@ public final class NfiTabs<T> {
     }
 
     private int width() {
-        NfiButton first = buttons.getFirst();
-        NfiButton last = buttons.getLast();
+        NfiButton first = buttons.get(0);
+        NfiButton last = buttons.get(buttons.size() - 1);
         return last.getX() + last.getWidth() - first.getX();
     }
 }

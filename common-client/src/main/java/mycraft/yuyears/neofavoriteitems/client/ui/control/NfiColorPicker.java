@@ -118,7 +118,7 @@ public final class NfiColorPicker {
     public void layoutPopup(int screenHeight) {
         int below = group.y() + 20 + POPUP_GAP;
         popupTop = below + POPUP_HEIGHT <= screenHeight ? below
-            : Math.clamp(group.y() - POPUP_GAP - POPUP_HEIGHT, 0, Math.max(0, screenHeight - POPUP_HEIGHT));
+            : net.minecraft.util.Mth.clamp(group.y() - POPUP_GAP - POPUP_HEIGHT, 0, Math.max(0, screenHeight - POPUP_HEIGHT));
         for (int i = 0; i < 3; i++) { rgbFields.get(i).setX(group.x() + i * 42); rgbFields.get(i).setY(popupTop + 20); }
         svPicker.setX(group.x()); svPicker.setY(popupTop + 45); svPicker.setWidth(Math.max(80, hexField.getWidth()));
         sliders.get(0).setX(group.x()); sliders.get(0).setY(popupTop + 125);
@@ -173,9 +173,9 @@ public final class NfiColorPicker {
     private void syncDraftControls() { syncing = true; sliders.forEach(NfiSlider::syncFromBinding); for (int i = 0; i < rgbFields.size(); i++) rgbFields.get(i).setValue(Integer.toString(component(draftColor, i))); hexField.setValue(String.format("#%08X", draftColor)); syncing = false; }
     private void parseRgbField(int channel, String text) { if (syncing) return; try { setDraft(withComponent(draftColor, channel, Integer.parseInt(text.trim()))); } catch (NumberFormatException ignored) {} }
     private static int component(int color, int channel) { int shift = switch (channel) { case 0 -> 16; case 1 -> 8; case 2 -> 0; case 3 -> 24; default -> 0; }; return (color >> shift) & 0xFF; }
-    private static int withComponent(int color, int channel, int value) { int shift = switch (channel) { case 0 -> 16; case 1 -> 8; case 2 -> 0; case 3 -> 24; default -> 0; }; return (color & ~(0xFF << shift)) | (Math.clamp(value, 0, 255) << shift); }
+    private static int withComponent(int color, int channel, int value) { int shift = switch (channel) { case 0 -> 16; case 1 -> 8; case 2 -> 0; case 3 -> 24; default -> 0; }; return (color & ~(0xFF << shift)) | (net.minecraft.util.Mth.clamp(value, 0, 255) << shift); }
     private static double hsv(int color, int channel) { if (channel == 3) return component(color, 3); float[] h = java.awt.Color.RGBtoHSB(component(color, 0), component(color, 1), component(color, 2), null); return channel == 0 ? h[0] * 360.0 : h[channel] * 100.0; }
-    private static int fromHsv(int color, int channel, double value) { if (channel == 3) return withComponent(color, 3, (int) Math.round(value)); float[] h = java.awt.Color.RGBtoHSB(component(color, 0), component(color, 1), component(color, 2), null); if (channel == 0) h[0] = (float) (Math.clamp(value, 0.0, 360.0) / 360.0); else h[channel] = (float) (Math.clamp(value, 0.0, 100.0) / 100.0); return (color & 0xFF000000) | (java.awt.Color.HSBtoRGB(h[0], h[1], h[2]) & 0x00FFFFFF); }
+    private static int fromHsv(int color, int channel, double value) { if (channel == 3) return withComponent(color, 3, (int) Math.round(value)); float[] h = java.awt.Color.RGBtoHSB(component(color, 0), component(color, 1), component(color, 2), null); if (channel == 0) h[0] = (float) (net.minecraft.util.Mth.clamp(value, 0.0, 360.0) / 360.0); else h[channel] = (float) (net.minecraft.util.Mth.clamp(value, 0.0, 100.0) / 100.0); return (color & 0xFF000000) | (java.awt.Color.HSBtoRGB(h[0], h[1], h[2]) & 0x00FFFFFF); }
 
     private final class GradientSlider extends NfiSlider {
         private final String label;
@@ -237,8 +237,8 @@ public final class NfiColorPicker {
         @Override public boolean mouseReleased(double mouseX, double mouseY, int button) { dragging = false; return true; }
         @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) { if (!dragging) return false; setSv(mouseX, mouseY); return true; }
         private void setSv(double mouseX, double mouseY) {
-            double s = Math.clamp((mouseX - getX()) / Math.max(1, getWidth() - 1), 0.0, 1.0);
-            double v = 1.0 - Math.clamp((mouseY - getY()) / Math.max(1, getHeight() - 1), 0.0, 1.0);
+            double s = net.minecraft.util.Mth.clamp((mouseX - getX()) / Math.max(1, getWidth() - 1), 0.0, 1.0);
+            double v = 1.0 - net.minecraft.util.Mth.clamp((mouseY - getY()) / Math.max(1, getHeight() - 1), 0.0, 1.0);
             float hue = (float) (hsv(draftColor, 0) / 360.0);
             int rgb = java.awt.Color.HSBtoRGB(hue, (float) s, (float) v) & 0x00FFFFFF;
             setDraft((draftColor & 0xFF000000) | rgb);

@@ -147,7 +147,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics graphics) {
         // Keep world view sharp; this screen draws its own bounded panel.
     }
 
@@ -215,7 +215,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
             configTop = 68;
         }
         configHeight = Math.max(24, height - configTop - 42);
-        int labelWidth = Math.clamp(innerWidth / 3, 96, 128);
+        int labelWidth = net.minecraft.util.Mth.clamp(innerWidth / 3, 96, 128);
         configPanel = new NfiConfigPanel(innerLeft, configTop, innerWidth, labelWidth, sectionExpansion);
         configPanel.setViewportHeight(configHeight);
 
@@ -261,7 +261,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
             if (assetsButton != null) assetsButton.setFocused(false);
             ClientPlatformSupport.openCustomAssetsDirectory();
         });
-        assetsFolderButton.setIcon(ResourceLocation.fromNamespaceAndPath(NeoFavoriteItemsMod.MOD_ID, "textures/folder.png"));
+        assetsFolderButton.setIcon(new ResourceLocation(NeoFavoriteItemsMod.MOD_ID, "textures/folder.png"));
         assetsFolderButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
             Component.translatable("screen.neo_favorite_items.open_assets_folder")));
         NfiWidgetGroup assetsGroup = new NfiWidgetGroup(0, 0);
@@ -597,7 +597,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
     private NfiValueBinding<Float> rotationBinding(OverlayProfileConfig p) { return floatBinding(() -> p.rotationDegrees, v -> p.rotationDegrees = v, 0.0f, -360.0f); }
     private NfiValueBinding<Float> zIndexBinding(OverlayProfileConfig p) { return floatBinding(() -> (float) p.zIndex, v -> p.zIndex = normalizeZ(v), 2.0f, 0.0f); }
     private int normalizeZ(float value) {
-        int normalized = (int) Math.clamp(value, 0.0f, 1000.0f);
+        int normalized = (int) net.minecraft.util.Mth.clamp(value, 0.0f, 1000.0f);
         return normalized == 1 ? 2 : normalized;
     }
     private NfiValueBinding<Boolean> overflowBinding(OverlayProfileConfig p) { return NfiValueBinding.unchecked(() -> p.allowOverflow, v -> p.allowOverflow = v, () -> false, this::markDirty); }
@@ -660,7 +660,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
     private NfiValueBinding<Double> opacityBinding(OverlayProfileConfig p) {
         return NfiValueBinding.unchecked(
             () -> (double) p.opacity,
-            value -> p.opacity = (float) Math.clamp(value, 0.0D, 1.0D),
+            value -> p.opacity = (float) net.minecraft.util.Mth.clamp(value, 0.0D, 1.0D),
             () -> 0.7D,
             this::markDirty
         );
@@ -737,7 +737,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
     }
 
     private void selectLayer(int index) {
-        layerIndex = Math.clamp(index, 0, activeLayers().size() - 1);
+        layerIndex = net.minecraft.util.Mth.clamp(index, 0, activeLayers().size() - 1);
         rebuildRenderingPage();
     }
 
@@ -871,16 +871,16 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
         config.feedback.showVisualFeedback = showVisualFeedbackDraft;
         config.feedback.playSoundFeedback = playSoundFeedbackDraft;
         config.feedback.feedbackSound = feedbackSoundDraft;
-        config.feedback.feedbackVolume = Math.clamp(feedbackVolumeDraft, 0.0f, 1.0f);
-        config.feedback.feedbackPitch = Math.clamp(feedbackPitchDraft, 0.0f, 2.0f);
+        config.feedback.feedbackVolume = net.minecraft.util.Mth.clamp(feedbackVolumeDraft, 0.0f, 1.0f);
+        config.feedback.feedbackPitch = net.minecraft.util.Mth.clamp(feedbackPitchDraft, 0.0f, 2.0f);
         config.feedback.uiTheme = theme.name();
     }
 
     private void syncDraftLegacyProfiles() {
-        if (layerDrafts.get(PreviewMode.NORMAL) != null && !layerDrafts.get(PreviewMode.NORMAL).isEmpty()) lockedProfile.copyFrom(layerDrafts.get(PreviewMode.NORMAL).getFirst());
-        if (layerDrafts.get(PreviewMode.CTRL) != null && !layerDrafts.get(PreviewMode.CTRL).isEmpty()) bypassProfile.copyFrom(layerDrafts.get(PreviewMode.CTRL).getFirst());
-        if (layerDrafts.get(PreviewMode.ALT) != null && !layerDrafts.get(PreviewMode.ALT).isEmpty()) lockableProfile.copyFrom(layerDrafts.get(PreviewMode.ALT).getFirst());
-        if (layerDrafts.get(PreviewMode.UNLOCKABLE) != null && !layerDrafts.get(PreviewMode.UNLOCKABLE).isEmpty()) unlockableProfile.copyFrom(layerDrafts.get(PreviewMode.UNLOCKABLE).getFirst());
+        if (layerDrafts.get(PreviewMode.NORMAL) != null && !layerDrafts.get(PreviewMode.NORMAL).isEmpty()) lockedProfile.copyFrom(layerDrafts.get(PreviewMode.NORMAL).get(0));
+        if (layerDrafts.get(PreviewMode.CTRL) != null && !layerDrafts.get(PreviewMode.CTRL).isEmpty()) bypassProfile.copyFrom(layerDrafts.get(PreviewMode.CTRL).get(0));
+        if (layerDrafts.get(PreviewMode.ALT) != null && !layerDrafts.get(PreviewMode.ALT).isEmpty()) lockableProfile.copyFrom(layerDrafts.get(PreviewMode.ALT).get(0));
+        if (layerDrafts.get(PreviewMode.UNLOCKABLE) != null && !layerDrafts.get(PreviewMode.UNLOCKABLE).isEmpty()) unlockableProfile.copyFrom(layerDrafts.get(PreviewMode.UNLOCKABLE).get(0));
     }
 
     @Override
@@ -1032,7 +1032,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalDelta, double verticalDelta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double verticalDelta) {
         if (feedbackSoundControl != null && feedbackSoundControl.isOpen()) {
             feedbackSoundControl.mouseScrolled(mouseX, mouseY, verticalDelta);
             return true;
@@ -1054,7 +1054,7 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
             if (colorPicker != null) colorPicker.close();
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, horizontalDelta, verticalDelta);
+        return super.mouseScrolled(mouseX, mouseY, verticalDelta);
     }
 
     private void refreshAssets() {
@@ -1120,13 +1120,12 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
 
     private OverlayProfileConfig activeProfile() {
         List<OverlayProfileConfig> layers = activeLayers();
-        return layers.get(Math.clamp(layerIndex, 0, layers.size() - 1));
+        return layers.get(net.minecraft.util.Mth.clamp(layerIndex, 0, layers.size() - 1));
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         NfiUiRenderer.setTheme(theme);
-        renderBlurredBackground(delta);
         boolean stateRequiresRebuild = rebuildRequested;
         if (observedServerAccessRevision != ServerConfigAccess.revision()) {
             observedServerAccessRevision = ServerConfigAccess.revision();
@@ -1210,8 +1209,8 @@ public final class NeoFavoriteItemsConfigScreen extends Screen {
             lastSoundPreviewAt = now;
             lastSoundPreview = SimpleSoundInstance.forUI(
                 sound,
-                Math.clamp(feedbackPitchDraft, 0.0f, 2.0f),
-                Math.clamp(feedbackVolumeDraft, 0.0f, 1.0f)
+                net.minecraft.util.Mth.clamp(feedbackPitchDraft, 0.0f, 2.0f),
+                net.minecraft.util.Mth.clamp(feedbackVolumeDraft, 0.0f, 1.0f)
             );
             minecraft.getSoundManager().play(lastSoundPreview);
         });

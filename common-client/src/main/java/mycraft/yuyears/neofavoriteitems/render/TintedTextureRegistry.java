@@ -117,7 +117,7 @@ public final class TintedTextureRegistry {
         }
         if (mode == OverlayColorMode.TINT && tintLut != null) {
             int index = (int) Math.round(oklabLightness(abgr) * (TINT_LUT_SIZE - 1));
-            return (abgr & 0xFF000000) | tintLut[Math.clamp(index, 0, TINT_LUT_SIZE - 1)];
+            return (abgr & 0xFF000000) | tintLut[net.minecraft.util.Mth.clamp(index, 0, TINT_LUT_SIZE - 1)];
         }
         return abgr;
     }
@@ -219,7 +219,7 @@ public final class TintedTextureRegistry {
     }
 
     private static int linearToSrgb8(double value) {
-        value = Math.clamp(value, 0.0, 1.0);
+        value = net.minecraft.util.Mth.clamp(value, 0.0, 1.0);
         double srgb = value <= 0.0031308
             ? 12.92 * value
             : 1.055 * Math.pow(value, 1.0 / 2.4) - 0.055;

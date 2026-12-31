@@ -188,7 +188,7 @@ public final class NfiUiRenderer {
         valueWell(graphics, x + 3, y + 3, width - 6, height - 6);
         int thumbWidth = hovered ? 6 : 4;
         int travel = Math.max(0, width - 10 - thumbWidth);
-        int thumbX = x + 5 + (int) Math.round(Math.clamp(value, 0.0D, 1.0D) * travel);
+        int thumbX = x + 5 + (int) Math.round(net.minecraft.util.Mth.clamp(value, 0.0D, 1.0D) * travel);
         control(graphics, thumbX, y + 5, thumbWidth, height - 10, hovered, active, false);
     }
 }

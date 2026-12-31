@@ -1,8 +1,11 @@
 # Neo Favorite Items
 
-`Neo Favorite Items` is a multi-loader inventory favorite/lock mod for Minecraft 1.21.1. It lets players mark their own inventory slots as favorite slots, then uses interaction guards, overlay hints, and persistence to reduce accidental item operations.
+`Neo Favorite Items` is a multi-loader inventory favorite/lock mod for Minecraft 1.20.1. It lets players mark their own inventory slots as favorite slots, then uses interaction guards, overlay hints, and persistence to reduce accidental item operations.
 
-`Neo Favorite Items` 是一个面向 Minecraft 1.21.1 的多加载器物品栏收藏/锁定模组。玩家可以把自己的物品栏槽位标记为收藏槽位，并通过交互拦截、Overlay 提示和数据持久化减少误操作。
+`Neo Favorite Items` 是一个面向 Minecraft 1.20.1 的多加载器物品栏收藏/锁定模组。玩家可以把自己的物品栏槽位标记为收藏槽位，并通过交互拦截、Overlay 提示和数据持久化减少误操作。
+
+> NeoForge notes describe 1.21.1 only. Third-party compatibility on 1.20.1 requires separate testing.
+> NeoForge 相关说明仅适用于 1.21.1。1.20.1 的第三方模组兼容性需单独验证。
 
 - Mod ID: `neo_favorite_items`
 - Mod ID：`neo_favorite_items`
@@ -10,12 +13,12 @@
 - 包名：`mycraft.yuyears.neofavoriteitems`
 - Version: `0.0.2`
 - 版本：`0.0.2`
-- Java: 21
-- Java：21
+- Java: 17 (Gradle requires JDK 21 and a JDK 17 test toolchain)
+- Java：17（Gradle 使用 JDK 21，测试使用 JDK 17）
 - Build system: Gradle Kotlin DSL + Architectury Loom
 - 构建系统：Gradle Kotlin DSL + Architectury Loom
-- Supported loaders: Fabric, NeoForge
-- 支持加载器：Fabric、NeoForge
+- Supported loaders: Fabric, Forge
+- 支持加载器：Fabric、Forge
 
 ## Feature Overview
 
@@ -129,9 +132,9 @@
 ├─ common-client/ Shared UI, input and rendering / 共用界面、输入和绘制
 ├─ fabric/       Fabric entrypoints, networking, mixins, key bindings, rendering adapters
 │                Fabric 入口、网络、Mixin、按键和渲染适配
-├─ forge/        Archived Forge 1.21.1 sources (停止维护)
-├─ neoforge/     NeoForge entrypoint, networking, mixins, events, key bindings, rendering adapters
-│                NeoForge 入口、网络、Mixin、事件、按键和渲染适配
+├─ forge/        Forge 1.20.1 entrypoint, networking, events and rendering
+├─ neoforge/     Reference sources from 1.21.1, excluded from this build
+│                1.21.1 参考源码，不参与本分支构建
 ├─ gradle/       Gradle Wrapper
 ├─ build.gradle.kts
 ├─ settings.gradle.kts
@@ -175,11 +178,11 @@ Third-party soft-compatibility mixins live under each loader's `mixin/compat` pa
 # Build one loader
 # 单独构建
 .\gradle.bat :fabric:build
-.\gradle.bat :neoforge:build
+.\gradle.bat :forge:build
 
 # Compile Java only
 # 只编译 Java
-.\gradle.bat :common:compileJava :fabric:compileJava :common-client:compileJava :neoforge:compileJava
+.\gradle.bat :common:compileJava :fabric:compileJava :common-client:compileJava :forge:compileJava
 ```
 
 Build outputs:
@@ -187,7 +190,7 @@ Build outputs:
 构建产物：
 
 - `build/result/neo_favorite_items-<minecraft>-<loader>-<version>.jar`
-- `neoforge/build/libs/neo_favorite_items-1.21.1-neoforge-0.0.3-beta.1.jar`
+- `forge/build/libs/neo_favorite_items-1.20.1-forge-0.0.3-beta.1.jar`
 
 Override the local version with `.\gradle.bat "-Pmod_version=0.0.3-beta.1" build`. The same version goes into the file name and mod metadata. Gradle leaves `gradle.properties` unchanged.
 
@@ -195,15 +198,15 @@ Override the local version with `.\gradle.bat "-Pmod_version=0.0.3-beta.1" build
 
 ### CI and manual releases / 构建与手动发布
 
-CI tests and packages every branch push and pull request. Development builds use the next patch plus `-dev.<run_number>` and expire after 14 days. Only the manual Release workflow can publish. Install the workflow on the default branch and the target release branch.
+CI tests and packages every branch push and pull request. Development builds use the next patch plus `-dev.<run_number>` and expire after 14 days. Only the manual Release workflow can publish. Keep the workflows on the default branch. Each selected branch supplies its own build and version metadata.
 
-每次分支推送或 PR 都会测试并打包。开发包使用下一补丁版本加 `-dev.<run_number>`，保留 14 天。首次启用时，将工作流合入默认分支和目标发布分支。旧分支上的自动发布工作流也需同步替换。
+每次分支推送或 PR 都会测试并打包。开发包使用下一补丁版本加 `-dev.<run_number>`，保留 14 天。首次启用时，将工作流合入默认分支。旧分支上的自动发布工作流也需同步替换。
 
-1. Open **Actions → Release → Run workflow**. Choose the matching `*-release` branch. Select patch, minor, major or custom (X.Y.Z), then release, beta or alpha. Leave dry run enabled to inspect the JARs and changelog.
-2. Select destinations and run again with dry run disabled. Every publication reserves a tag such as `v1.21.1-0.0.3-beta.1`. Stable versions advance independently for each Minecraft version. The first build without a stable tag uses `mod_version` as its baseline.
+1. Open **Actions → Release → Run workflow**. Run from `main`. Check `1.20.1-release`, `1.21.1-release`, or both. Retry one branch at a time. Select patch, minor, major or custom (X.Y.Z), then release, beta or alpha. Leave dry run enabled to inspect the JARs and changelog.
+2. Select destinations and run again with dry run disabled. Every publication reserves a tag such as `v1.20.1-0.0.3-beta.1`. Stable versions advance independently for each Minecraft version. The first build without a stable tag uses `mod_version` as its baseline.
 3. If a publication fails, use **Re-run failed jobs**. To add a missing destination at the same commit, supply the exact version in retry and select only unpublished destinations. Existing GitHub releases are never overwritten.
 
-1. 在 Actions 的 Release 页面选择对应的 `*-release` 分支。选择版本推进方式和渠道。自定义基础版本填写 X.Y.Z。默认预演，可检查两个 JAR 和更新日志。
+1. 在 Actions 的 Release 页面从 `main` 运行，勾选 `1.20.1-release`、`1.21.1-release` 或两者。补发时只能勾选一个分支。选择版本推进方式和渠道。自定义基础版本填写 X.Y.Z。默认预演，可检查各分支的 JAR 和更新日志。
 2. 确认后勾选平台，关闭预演再运行。每次发布都创建 Git 标签，即使只发布到第三方平台。按 Minecraft 版本分别取最新正式标签，缺少正式标签时以 `mod_version` 为基准。同一基础版本的 alpha 和 beta 独立编号。
 3. 部分上传失败时优先重跑失败的任务。补发到遗漏的平台时使用相同提交和渠道，在 retry 中填写完整版本号，例如 `0.0.3-beta.1`，只选尚未发布的平台。
 
@@ -230,7 +233,7 @@ The result-copy task uses lazy task-path dependencies so focused commands such a
 
 ```powershell
 .\gradle.bat :fabric:runClient
-.\gradle.bat :neoforge:runClient
+.\gradle.bat :forge:runClient
 ```
 
 ## Configuration

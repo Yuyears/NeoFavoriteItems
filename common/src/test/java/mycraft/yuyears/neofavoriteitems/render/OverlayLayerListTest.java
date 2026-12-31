@@ -24,6 +24,6 @@ class OverlayLayerListTest {
         OverlayProfileConfig original = OverlayProfileConfig.defaultBypass();
         List<OverlayProfileConfig> normalized = OverlayLayerList.normalize(List.of(original), OverlayProfileConfig::defaultLocked);
         original.opacity = 0.0f;
-        assertEquals(OverlayProfileConfig.DEFAULT_BYPASS_OPACITY, normalized.getFirst().opacity);
+        assertEquals(OverlayProfileConfig.DEFAULT_BYPASS_OPACITY, normalized.get(0).opacity);
     }
 }

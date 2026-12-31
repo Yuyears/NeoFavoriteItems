@@ -52,3 +52,5 @@ docs/*
 .tmp/
 .gradle-test-tmp/
 .gradle-tmp/
+
+.codegraph/

@@ -3,7 +3,6 @@ package mycraft.yuyears.neofavoriteitems.forge.mixin;
 import mycraft.yuyears.neofavoriteitems.forge.render.ForgeOverlayRenderer;
 import mycraft.yuyears.neofavoriteitems.render.HudSlotProbe;
 import mycraft.yuyears.neofavoriteitems.render.OverlayRenderPhase;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GuiMixin {
     @Inject(method = "renderSlot", at = @At("HEAD"))
     private void neoFavoriteItems$renderBelowHotbarItem(GuiGraphics graphics, int x, int y,
-                                                         DeltaTracker deltaTracker, Player player,
+                                                         float partialTick, Player player,
                                                          ItemStack stack, int seed, CallbackInfo ci) {
         HudSlotProbe.enterGuiSlot();
         ForgeOverlayRenderer.renderHudSlot(graphics, player, stack, x, y, OverlayRenderPhase.BELOW_ITEM);
@@ -25,7 +24,7 @@ public abstract class GuiMixin {
 
     @Inject(method = "renderSlot", at = @At("RETURN"))
     private void neoFavoriteItems$renderAboveHotbarItem(GuiGraphics graphics, int x, int y,
-                                                         DeltaTracker deltaTracker, Player player,
+                                                         float partialTick, Player player,
                                                          ItemStack stack, int seed, CallbackInfo ci) {
         ForgeOverlayRenderer.renderHudSlot(graphics, player, stack, x, y, OverlayRenderPhase.ABOVE_ITEM);
         HudSlotProbe.exitGuiSlot();

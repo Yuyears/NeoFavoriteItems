@@ -2,6 +2,14 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      mc_1201:
+        description: 1.20.1-release (Fabric / Forge)
+        type: boolean
+        default: false
+      mc_1211:
+        description: 1.21.1-release (Fabric / NeoForge)
+        type: boolean
+        default: false
       bump:
         description: 版本推进
         type: choice
@@ -44,7 +52,23 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.select.outputs.targets }}
     steps:
+      - id: select
+        name: Select release branches
+        env:
+          MC_1201: ${{ inputs.mc_1201 }}
+          MC_1211: ${{ inputs.mc_1211 }}
+          RETRY: ${{ inputs.retry }}
+        run: |
+          targets=()
+          if [[ "$MC_1201" == true ]]; then targets+=(1.20.1); fi
+          if [[ "$MC_1211" == true ]]; then targets+=(1.21.1); fi
+          if (( ${#targets[@]} == 0 )); then echo 'Select at least one release branch'; exit 1; fi
+          if [[ -n "$RETRY" && ${#targets[@]} != 1 ]]; then echo 'Retry one branch at a time'; exit 1; fi
+          echo "targets=$(jq -cn '$ARGS.positional' --args "${targets[@]}")" >> "$GITHUB_OUTPUT"
+
       - name: Check branch and selected destinations
         env:
           DRY: ${{ inputs.dry_run }}
@@ -56,87 +80,28 @@ jobs:
         run: |
           echo "Dry run=$DRY GitHub=$GITHUB_RELEASE Modrinth=$MODRINTH CurseForge=$CURSEFORGE" >> "$GITHUB_STEP_SUMMARY"
           if [[ "$DRY" == true ]]; then exit 0; fi
-          [[ "$GITHUB_REF" == refs/heads/*-release ]] || { echo 'Select a *-release branch'; exit 1; }
+          [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/*-release ]] || { echo 'Run from main or a release branch'; exit 1; }
           [[ "$GITHUB_RELEASE$MODRINTH$CURSEFORGE" == *true* ]] || { echo 'Select a destination'; exit 1; }
           if [[ "$MODRINTH" == true && "$MR_READY" != true ]]; then echo 'Missing MODRINTH_PROJECT_ID or MODRINTH_TOKEN'; exit 1; fi
           if [[ "$CURSEFORGE" == true && "$CF_READY" != true ]]; then echo 'Missing CURSEFORGE_PROJECT_ID or CURSEFORGE_TOKEN'; exit 1; fi
 
-  build:
+  release:
     needs: check
-    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.check.outputs.targets) }}
+    uses: ./.github/workflows/release-target.yml
+    secrets: inherit
     with:
+      target: ${{ matrix.target }}
       bump: ${{ inputs.bump }}
       channel: ${{ inputs.channel }}
       custom: ${{ inputs.custom }}
       retry: ${{ inputs.retry }}
-
-  tag:
-    needs: build
-    if: ${{ !inputs.dry_run }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Reserve version at the tested commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.build.outputs.tag }}
-          RETRY: ${{ inputs.retry }}
-        run: |
-          if [[ -z "$RETRY" ]]; then
-            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
-          else
-            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
-          fi
-
-  github:
-    needs: [build, tag]
-    if: inputs.github_release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: packages-${{ needs.build.outputs.tag }}
-      - name: Create release without overwriting existing assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.build.outputs.tag }}
-          CHANNEL: ${{ inputs.channel }}
-        run: |
-          flags=()
-          if [[ "$CHANNEL" != release ]]; then flags+=(--prerelease); fi
-          gh release create "$TAG" --verify-tag --title "NeoFavoriteItems $TAG" --notes-file notes.md "${flags[@]}" ./*.jar
-
-  publish:
-    needs: [build, tag]
-    if: inputs.modrinth || inputs.curseforge
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        loader: [fabric, neoforge]
-        destination: [modrinth, curseforge]
-    steps:
-      - uses: actions/download-artifact@v4
-        if: inputs[matrix.destination]
-        with:
-          name: packages-${{ needs.build.outputs.tag }}
-      - uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
-        if: inputs[matrix.destination]
-        with:
-          modrinth-id: ${{ matrix.destination == 'modrinth' && vars.MODRINTH_PROJECT_ID || '' }}
-          modrinth-token: ${{ matrix.destination == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
-          curseforge-id: ${{ matrix.destination == 'curseforge' && vars.CURSEFORGE_PROJECT_ID || '' }}
-          curseforge-token: ${{ matrix.destination == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
-          files: '*-${{ matrix.loader }}-${{ needs.build.outputs.version }}.jar'
-          name: NeoFavoriteItems ${{ needs.build.outputs.tag }} (${{ matrix.loader }})
-          version: ${{ needs.build.outputs.version }}+${{ needs.build.outputs.mc }}-${{ matrix.loader }}
-          version-type: ${{ inputs.channel }}
-          changelog-file: notes.md
-          loaders: ${{ matrix.loader }}
-          game-versions: ${{ needs.build.outputs.mc }}
-          java: '21'
-
+      dry_run: ${{ inputs.dry_run }}
+      github_release: ${{ inputs.github_release }}
+      modrinth: ${{ inputs.modrinth }}
+      curseforge: ${{ inputs.curseforge }}

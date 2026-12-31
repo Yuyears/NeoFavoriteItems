@@ -16,7 +16,6 @@ public class NeoFavoriteItemsFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         NeoFavoriteItemsMod.getInstance().initialize();
-        FabricFavoriteNetworking.registerCommonPayloads();
 
         onInitializeServer();
     }
@@ -24,7 +23,7 @@ public class NeoFavoriteItemsFabric implements ModInitializer {
     private void onInitializeServer() {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             PlatformFavoriteSupport.initializeServer(
-                server.getServerDirectory(),
+                server.getServerDirectory().toPath(),
                 server.getWorldPath(LevelResource.ROOT)
             );
             NeoFavoriteItemsMod.getInstance().onServerInitialize();

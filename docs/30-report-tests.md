@@ -2,6 +2,10 @@
 
 # 测试报告
 
+## 1.20.1-dev 移植验证
+
+Gradle 8.14.4 使用 JDK 21，编译目标和测试运行时为 Java 17。`common` 146 项、`common-client` 34 项全部通过。新增网络包编解码测试。运行 `python .github/verify_packages.py` 检查两个 JAR 的字节码版本、共享资源、Mixin 注册和 Forge 的 `pack.mcmeta`。
+
 ## 1.21.1-dev 模块拆分验证
 
 Windows、Java 21、Gradle Wrapper 8.14.4。拆分前从 `907361f` 干净检出，176 项测试通过。三个旧版 JAR 均无重复条目。Forge 旧包的清单只有 Manifest-Version，未据此认定 Mixin 在运行时有效。Forge 1.21.1 按维护者决定归档。

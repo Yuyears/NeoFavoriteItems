@@ -12,8 +12,8 @@ Last updated: 2026-09-06
 
 - Minecraft 1.21.1 (Java 21) supports Fabric and NeoForge. Forge 1.21.1 is archived at `907361f`.
 - 当前维护 `1.21.1-dev` 和 `1.21.1-release`。Forge 1.21.1 停止维护，历史版本保留。
-- Next port is 1.20.1. Check the branch, switch to `1.20.1-dev`, merge recent `1.21.1-dev` work, then port. Publish from `1.20.1-release`.
-- 下一目标为 1.20.1。先核对分支，切到 `1.20.1-dev` 后合入近期改动，再开始移植。
+- Minecraft 1.20.1 targets Fabric and Forge on Java 17. Develop on `1.20.1-dev` and publish from `1.20.1-release`.
+- 1.20.1 使用 Java 17，支持 Fabric 和 Forge。在 `1.20.1-dev` 开发，从 `1.20.1-release` 发布。
 - Defer 26.x (`26.1-dev`, `26.1-release`) pending dependency checks. Defer 1.12.x until version, scope, Java baseline and owner are confirmed.
 - 26.x 等待依赖确认。1.12.x 暂缓，需先确定具体版本、功能范围、Java 基线和维护人。
 - Each branch owns mappings, loader versions, Mixin signatures, and resources.
@@ -33,8 +33,8 @@ neo_favorite_items-<minecraft>-<loader>-<modVersion>.jar
 
 ## P0：发布与版本移植
 
-- [ ] Port and compile on `1.20.1-dev` after confirming loader support for that version.
-- [ ] 确认 1.20.1 加载器范围后，在 `1.20.1-dev` 移植并编译。
+- [x] Build Fabric and Forge on `1.20.1-dev` for Java 17.
+- [x] 在 `1.20.1-dev` 构建 Java 17 版 Fabric 和 Forge。
 - [ ] Run Fabric and NeoForge multiplayer matrix: client-only, server-only, both sides.
 - [ ] 实测 Fabric、NeoForge 多人矩阵：仅客户端、仅服务端、双端安装。
 - [ ] Validate Mouse Tweaks drag-click lock toggling on both supported loaders.

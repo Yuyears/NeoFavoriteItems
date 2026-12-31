@@ -1,22 +1,20 @@
 
 modLoader="javafml"
-loaderVersion="[52,)"
+loaderVersion="[47,)"
 license="MIT"
 
 [[mods]]
 modId="neo_favorite_items"
 version="${version}"
 displayName="Neo Favorite Items"
-displayTest="NONE"
+displayTest="IGNORE_ALL_VERSION"
 description='''
 A versatile item favorites/lock mod for Minecraft
 '''
 
-[[mixins]]
-config="neo_favorite_items.common.mixins.json"
-
-[[mixins]]
-config="neo_favorite_items.forge.mixins.json"
-
-[[mixins]]
-config="neo_favorite_items.forge.compat.mixins.json"
+[[dependencies.neo_favorite_items]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"

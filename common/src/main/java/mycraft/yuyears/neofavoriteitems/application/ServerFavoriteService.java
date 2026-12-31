@@ -989,7 +989,7 @@ public final class ServerFavoriteService {
     private static boolean hasRemainingSpaceForItem(Inventory inventory, int inventoryIndex, ItemStack incomingStack) {
         ItemStack currentStack = inventory.getItem(inventoryIndex);
         return !currentStack.isEmpty()
-            && ItemStack.isSameItemSameComponents(currentStack, incomingStack)
+            && ItemStack.isSameItemSameTags(currentStack, incomingStack)
             && currentStack.isStackable()
             && currentStack.getCount() < Math.min(currentStack.getMaxStackSize(), inventory.getMaxStackSize());
     }

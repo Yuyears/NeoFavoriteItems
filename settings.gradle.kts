@@ -24,5 +24,5 @@ listOf(
     "common",
     "common-client",
     "fabric",
-    "neoforge"
+    "forge"
 ).forEach { include(it) }

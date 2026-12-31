@@ -23,27 +23,31 @@ allprojects {
     }
 
     java {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    tasks.withType<Test>().configureEach {
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
     }
 
     tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
-        options.release.set(21)
+        options.release.set(17)
     }
 
     tasks.withType<AbstractArchiveTask>().configureEach {
-        if (project.name in setOf("fabric", "neoforge")) {
+        if (project.name in setOf("fabric", "forge")) {
             archiveFileName.set("${rootProject.property("archives_base_name")}-${rootProject.property("minecraft_version")}-${project.name}-${project.version}.jar")
         }
     }
 
 }
 
-val loaderProjectNames = listOf("fabric", "neoforge")
+val loaderProjectNames = listOf("fabric", "forge")
 val copyLoaderJarsToResult = tasks.register<Copy>("copyLoaderJarsToResult") {
     group = "build"
-    description = "Copies Fabric and NeoForge release jars into build/result."
+    description = "Copies Fabric and Forge release jars into build/result."
 
     dependsOn(loaderProjectNames.map { ":$it:remapJar" })
     into(layout.buildDirectory.dir("result"))

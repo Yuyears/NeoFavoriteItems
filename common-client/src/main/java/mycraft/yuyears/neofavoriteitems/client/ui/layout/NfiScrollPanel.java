@@ -40,7 +40,7 @@ public final class NfiScrollPanel {
 
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (!contains(mouseX, mouseY) || maxScroll() == 0) return false;
-        scrollOffset = Math.clamp(scrollOffset + (delta < 0 ? 18 : -18), 0, maxScroll());
+        scrollOffset = net.minecraft.util.Mth.clamp(scrollOffset + (delta < 0 ? 18 : -18), 0, maxScroll());
         applyLayout();
         return true;
     }

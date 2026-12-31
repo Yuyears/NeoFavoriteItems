@@ -932,7 +932,7 @@ public class ConfigManager {
             default -> null;
         };
         if (layers == null) return;
-        if (layers.size() == 1 && isStandardLayer(layers.getFirst(), section)) {
+        if (layers.size() == 1 && isStandardLayer(layers.get(0), section)) {
             layers = new ArrayList<>();
         } else {
             layers = new ArrayList<>(layers);
@@ -955,7 +955,7 @@ public class ConfigManager {
             default -> List.of();
         };
         if (layers.isEmpty()) return;
-        setProfileValueOn(layers.getLast(), key, value);
+        setProfileValueOn(layers.get(layers.size() - 1), key, value);
         profileConfigSeen = true;
     }
 
@@ -1002,10 +1002,10 @@ public class ConfigManager {
     }
 
     private void syncLegacyProfilesFromLayers() {
-        if (!config.overlay.lockedLayers.isEmpty()) config.overlay.locked.copyFrom(config.overlay.lockedLayers.getFirst());
-        if (!config.overlay.bypassLayers.isEmpty()) config.overlay.bypass.copyFrom(config.overlay.bypassLayers.getFirst());
-        if (!config.overlay.lockableLayers.isEmpty()) config.overlay.lockable.copyFrom(config.overlay.lockableLayers.getFirst());
-        if (!config.overlay.unlockableLayers.isEmpty()) config.overlay.unlockable.copyFrom(config.overlay.unlockableLayers.getFirst());
+        if (!config.overlay.lockedLayers.isEmpty()) config.overlay.locked.copyFrom(config.overlay.lockedLayers.get(0));
+        if (!config.overlay.bypassLayers.isEmpty()) config.overlay.bypass.copyFrom(config.overlay.bypassLayers.get(0));
+        if (!config.overlay.lockableLayers.isEmpty()) config.overlay.lockable.copyFrom(config.overlay.lockableLayers.get(0));
+        if (!config.overlay.unlockableLayers.isEmpty()) config.overlay.unlockable.copyFrom(config.overlay.unlockableLayers.get(0));
     }
 
     private void syncFirstLayersFromLegacy() {
@@ -1029,7 +1029,7 @@ public class ConfigManager {
 
     private float parseClampedProfileFloat(String value, float min, float max) {
         float parsed = parseFiniteProfileFloat(value);
-        float normalized = Math.clamp(parsed, min, max);
+        float normalized = net.minecraft.util.Mth.clamp(parsed, min, max);
         if (Float.compare(parsed, normalized) != 0) normalizationCount++;
         return normalized;
     }

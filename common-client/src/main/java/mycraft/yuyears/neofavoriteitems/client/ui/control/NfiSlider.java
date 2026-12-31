@@ -67,6 +67,6 @@ public class NfiSlider extends AbstractSliderButton {
         if (maximum <= minimum) {
             throw new IllegalArgumentException("maximum must be greater than minimum");
         }
-        return Math.clamp((value - minimum) / (maximum - minimum), 0.0D, 1.0D);
+        return net.minecraft.util.Mth.clamp((value - minimum) / (maximum - minimum), 0.0D, 1.0D);
     }
 }

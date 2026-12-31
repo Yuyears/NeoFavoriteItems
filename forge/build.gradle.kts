@@ -5,7 +5,6 @@ plugins {
 
 architectury {
     platformSetupLoomIde()
-    compileOnly()
     forge()
 }
 
@@ -13,7 +12,10 @@ configurations.configureEach {
     exclude(group = "net.fabricmc", module = "fabric-log4j-util")
 }
 
+val shared = listOf(":common", ":common-client").map { project(it).sourceSets.main.get().output }
+
 dependencies {
+    shared.forEach { implementation(it) }
     minecraft("com.mojang:minecraft:${property("minecraft_version")}")
     mappings(loom.layered {
         officialMojangMappings()
@@ -37,8 +39,23 @@ loom {
     }
 }
 
-sourceSets.main {
-    java.srcDirs(project(":common").sourceSets.main.get().java.srcDirs)
+loom.mods {
+    create("neo_favorite_items") {
+        sourceSet(sourceSets.main.get())
+        sourceSet("main", ":common")
+        sourceSet("main", ":common-client")
+    }
+}
+
+val mixins = listOf("common", "forge", "forge.compat").map { "neo_favorite_items.$it.mixins.json" }
+loom.forge {
+    mixins.forEach { mixinConfig(it) }
+}
+
+tasks.jar {
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    from(shared)
+    manifest.attributes("MixinConfigs" to mixins.joinToString(","))
 }
 
 tasks.processResources {
@@ -46,7 +63,4 @@ tasks.processResources {
     filesMatching("META-INF/mods.toml") {
         expand("version" to project.version)
     }
-    
-    // 包含 common 模块的资源文件
-    from(project(":common").sourceSets.main.get().resources.srcDirs)
 }

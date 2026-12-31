@@ -19,8 +19,8 @@ class OverlayProfileCompilerTest {
 
         var profile = OverlayProfile.fromConfig(OverlayMode.LOCKED, config, 1.0f);
 
-        assertEquals(OverlayLayerType.FILL, profile.layers().getFirst().type());
-        assertEquals(OverlayColorMode.SOLID_ALPHA, profile.layers().getFirst().material().colorMode());
+        assertEquals(OverlayLayerType.FILL, profile.layers().get(0).type());
+        assertEquals(OverlayColorMode.SOLID_ALPHA, profile.layers().get(0).material().colorMode());
     }
 
     @Test
@@ -35,7 +35,7 @@ class OverlayProfileCompilerTest {
         OverlayProfile changed = compiler.resolve(overlay, OverlayMode.BYPASS_LOCKED, 2L);
 
         assertNotSame(first, changed);
-        assertEquals(0.2f, changed.layers().getFirst().material().opacity());
+        assertEquals(0.2f, changed.layers().get(0).material().opacity());
     }
 
 }
